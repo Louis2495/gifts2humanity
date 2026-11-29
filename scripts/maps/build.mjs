@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { geoAzimuthalEquidistant, geoCentroid, geoEqualEarth, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -112,16 +113,32 @@ for (const row of require('cities.json/cities.json')) {
   const key = cityKey(row.name);
   if (!list.has(key) || preferredAdmin[row.country]?.[row.name] === row.admin1) list.set(key, [row.name, Number(row.lng), Number(row.lat)]);
 }
+const sourceRows = JSON.parse(execFileSync('python3', ['-c', `
+import geonamescache, json
+cities = geonamescache.GeonamesCache(min_city_population=15000).get_cities()
+print(json.dumps([[city[key] for key in ('countrycode', 'name', 'longitude', 'latitude', 'population')]
+                  for city in cities.values()], separators=(',', ':')))
+`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }));
+sourceRows.sort((first, second) => second[4] - first[4]);
+const ranked = new Map();
+for (const [country, name, lng, lat] of sourceRows) {
+  if (!ranked.has(country)) ranked.set(country, []);
+  ranked.get(country).push([name, lng, lat]);
+}
+
 const metroFrance = world.find(shape => shape.id === '250');
 const france = { ...metroFrance, geometry: { ...metroFrance.geometry, coordinates: metroFrance.geometry.coordinates.filter(polygon => polygon[0].some(([lon]) => lon > -10 && lon < 10)) } };
 const precision = coordinate => Math.round(coordinate * 10000) / 10000;
 const regions = {};
+const placement = {};
+let placementTotal = 0;
 for (const country of countries) {
   const id = country.cca2;
   const atlasShape = world.find(shape => shape.id === country.ccn3);
   const shape = id === 'FR' ? france : atlasShape;
   const [longitude, latitude] = geoCentroid(shape).map(precision);
   const projection = geoAzimuthalEquidistant().rotate([-longitude, -latitude]).fitExtent([[24, 21], [616, 339]], shape);
+  if (projection.scale() > 100000) projection.scale(100000).translate([320, 180]);
   const map = geoPath(projection).digits(1);
   const list = names.get(id) || new Map();
   const highlights = (major[id] || '').split('|').filter(Boolean).map(name => {
@@ -140,5 +157,32 @@ for (const country of countries) {
     cities: [...list.values()].map(([name, lng, lat]) => [name, ...numbers(projection([lng, lat]))]),
     targets: highlights.map(([name, lng, lat]) => [name, ...numbers(projection([lng, lat])), lng, lat]),
   };
+  const targets = new Map();
+  function addTarget([name, lng, lat]) {
+    const key = cityKey(name);
+    const [x, y] = numbers(projection([lng, lat]));
+    if (!targets.has(key) && Number.isFinite(x) && Number.isFinite(y) && x >= 2 && x <= 638 && y >= 2 && y <= 358) {
+      targets.set(key, [name, x, y, lng, lat]);
+    }
+  }
+  // Curated names lead each deck, followed by population-ranked GeoNames records.
+  for (const city of highlights) addTarget(city);
+  for (const city of ranked.get(id) ?? []) addTarget(city);
+  if (targets.size < 24) {
+    for (const city of list.values()) {
+      addTarget(city);
+      if (targets.size >= 24) break;
+    }
+  }
+  if (!targets.size) throw new Error(`No on-map placement targets for ${id}`);
+  placement[region] ??= {};
+  placement[region][id] = {
+    outline: map(shape), center: [longitude, latitude], translate: projection.translate().map(precision),
+    scale: precision(projection.scale()), targets: [...targets.values()],
+  };
+  placementTotal += targets.size;
 }
 for (const [region, data] of Object.entries(regions)) write(`cities-${region}.json`, data);
+
+for (const [region, data] of Object.entries(placement)) write(`placement-${region}.json`, data);
+console.log(`${placementTotal.toLocaleString('en-US')} placement targets across ${countries.length} countries`);

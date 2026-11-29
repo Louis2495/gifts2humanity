@@ -1,4 +1,5 @@
 import { button, element, shuffle, statusLine } from './ui.js';
+import { field, select } from './tool-ui.js';
 
 const suits = ['♠', '♥', '♦', '♣'];
 const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -25,6 +26,9 @@ export function pokerHand(cards) {
 }
 
 export function pokerGrid(content) {
+  const dealMode = select({ random: 'Random deal', daily: 'Daily challenge (UTC)' });
+  const date = new Date().toISOString().slice(0, 10);
+  const dealKey = () => 'gifts-poker-best' + (dealMode.value === 'daily' ? '-' + date : '');
   const next = element('p', '', 'poker-next');
   const status = statusLine();
   const board = element('div', '', 'poker-grid');
@@ -38,7 +42,7 @@ export function pokerGrid(content) {
   const columns = Array.from({ length: 5 }, (_, i) => Array.from({ length: 5 }, (_, j) => j * 5 + i));
   const lines = [...rows, ...columns];
   let deck, table, moves, recordedBest = 0;
-  try { recordedBest = Number(localStorage.getItem('gifts-poker-best')) || 0; } catch { /* Storage unavailable. */ }
+  try { recordedBest = Number(localStorage.getItem(dealKey())) || 0; } catch { /* Storage unavailable. */ }
   const undo = button('Undo last card', () => {
     table[moves.pop()] = undefined;
     draw();
@@ -70,7 +74,7 @@ export function pokerGrid(content) {
     const score = hands.reduce((total, result) => total + result.points, 0);
     if (complete && score > recordedBest) {
       recordedBest = score;
-      try { localStorage.setItem('gifts-poker-best', String(score)); } catch { /* Storage unavailable. */ }
+      try { localStorage.setItem(dealKey(), String(score)); } catch { /* Storage unavailable. */ }
     }
     summary.replaceChildren(...hands.flatMap(({ name, points }, i) => name === 'Incomplete' ? [] :
       [element('li', `${i < 5 ? 'Row ' + (i + 1) : 'Column ' + (i - 4)} · ${name} · ${points}`)]));
@@ -88,10 +92,20 @@ export function pokerGrid(content) {
   function start() {
     table = Array(25).fill(undefined);
     moves = [];
-    deck = shuffle(fullDeck);
+    if (dealMode.value === 'daily') {
+      let seed = Number(date.replaceAll('-', ''));
+      deck = [...fullDeck];
+      for (let i = deck.length - 1; i > 0; i--) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const j = seed % (i + 1);
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    } else deck = shuffle(fullDeck);
+    try { recordedBest = Number(localStorage.getItem(dealKey())) || 0; } catch { recordedBest = 0; }
     draw();
   }
-  content.append(element('p', 'Place each dealt card on the 5 × 5 table. Every row and column scores as a poker hand. Aim for 120 points.'),
+  dealMode.addEventListener('change', start);
+  content.append(field('Deal', dealMode), element('p', 'Place each dealt card on the 5 × 5 table. Every row and column scores as a poker hand. Aim for 120 points.'),
     next, board, status, undo, button('New deal', start), summary, hint);
   start();
 }

@@ -41,8 +41,22 @@ export function connectFour(content) {
     const cell = event.target.closest('td');
     if (cell) play(cell.cellIndex);
   });
-  let board, current, won, done, worker;
+  let board, current, won, done, worker, moves;
   const tally = { red: 0, gold: 0, draws: 0 };
+  const totals = element('p', '', 'description');
+  const storage = () => 'gifts-connect-four-stats-' + mode.value;
+  const undo = button('Undo turn', () => {
+    stopBot();
+    if (mode.value !== 'local' && moves.at(-1)?.player === 2 && moves.length > 1) board[moves.pop().index] = 0;
+    const move = moves.pop();
+    if (!move) return;
+    board[move.index] = 0;
+    current = move.player;
+    won = [];
+    done = false;
+    draw();
+    controls[move.index % columns].focus();
+  });
   const name = player => player === 1 ? 'Red' : 'Gold';
   const botTurn = () => mode.value !== 'local' && current === 2 && !done;
 
@@ -50,6 +64,7 @@ export function connectFour(content) {
     cells.forEach((disc, index) => {
       disc.dataset.player = board[index];
       disc.classList.toggle('connect-winning', won.includes(index));
+      disc.classList.toggle('connect-last', moves.at(-1)?.index === index);
       disc.parentElement.setAttribute('aria-label', board[index] ? name(board[index]) : 'Empty');
     });
     controls.forEach((drop, column) => { drop.disabled = done || botTurn() || vacant(board, column) < 0; });
@@ -58,13 +73,15 @@ export function connectFour(content) {
     else if (done) status.textContent = 'Draw. The board is full.';
     else if (botTurn()) status.textContent = 'Gold is thinking…';
     else status.textContent = `${name(current)} to move.`;
-    score.textContent = `Red ${tally.red} · Gold ${tally.gold} · Draws ${tally.draws}`;
+    score.textContent = `This match · Red ${tally.red} · Gold ${tally.gold} · Draws ${tally.draws}`;
+    undo.disabled = done || !moves.length;
   }
 
   function drop(column) {
     const index = vacant(board, column);
     if (index < 0 || done) return;
     board[index] = current;
+    moves.push({ index, player: current });
     won = winningCells(board, index);
     if (won.length) {
       done = true;
@@ -74,6 +91,13 @@ export function connectFour(content) {
       done = true;
       tally.draws++;
     } else current = 3 - current;
+    if (done) {
+      const record = savedTotals();
+      const key = won.length ? (current === 1 ? 'red' : 'gold') : 'draws';
+      record[key]++;
+      try { localStorage.setItem(storage(), JSON.stringify(record)); } catch { /* Storage unavailable. */ }
+      showTotals(record);
+    }
     draw();
   }
   function stopBot() {
@@ -107,17 +131,29 @@ export function connectFour(content) {
   function start() {
     stopBot();
     board = Array(rows * columns).fill(0);
+    moves = [];
     current = 1;
     won = [];
     done = false;
     draw();
   }
+  function savedTotals() {
+    try {
+      const record = JSON.parse(localStorage.getItem(storage()));
+      if (record && ['red', 'gold', 'draws'].every(key => Number.isSafeInteger(record[key]) && record[key] >= 0)) return record;
+    } catch { /* Storage unavailable. */ }
+    return { red: 0, gold: 0, draws: 0 };
+  }
+  function showTotals(record) {
+    totals.textContent = `All time on this mode · Red ${record.red} · Gold ${record.gold} · Draws ${record.draws}`;
+  }
   function clearScore() {
     tally.red = tally.gold = tally.draws = 0;
     start();
+    showTotals(savedTotals());
   }
   mode.addEventListener('change', clearScore);
-  content.append(field('Players', mode), table, status, score, button('New round', start), button('Reset match', clearScore));
-  start();
+  content.append(field('Players', mode), table, status, score, totals, undo, button('New round', start), button('Reset match', clearScore));
+  clearScore();
   return stopBot;
 }

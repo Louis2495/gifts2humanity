@@ -1,4 +1,5 @@
 import { button, element, shuffle, statusLine } from './ui.js';
+import { field, select } from './tool-ui.js';
 
 const width = 640;
 const height = 360;
@@ -15,9 +16,16 @@ export function skyCourier(content) {
   const ctx = canvas.getContext('2d');
   const status = statusLine();
   const controls = element('div', '', 'control-row runner-controls');
-  const bestKey = 'gifts2humanity-sky-courier-best';
+  const route = select({ standard: 'Classic route', scenic: 'Scenic · slower with a shield', expert: 'Expert · faster with more hazards' });
+  const profiles = {
+    standard: { speed: 178, max: 390, hazard: .55, double: 1300, spacing: 1, shield: 0 },
+    scenic: { speed: 135, max: 280, hazard: .28, double: 2100, spacing: 1.16, shield: 1 },
+    expert: { speed: 220, max: 460, hazard: .82, double: 650, spacing: .9, shield: 0 },
+  };
+  const bestKey = () => 'gifts2humanity-sky-courier-best' + (route.value === 'standard' ? '' : '-' + route.value);
+  let shield = 0;
   let best = 0;
-  try { best = Number(localStorage.getItem(bestKey)) || 0; } catch { /* Storage can be disabled. */ }
+  try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { /* Storage can be disabled. */ }
   let lane = 0;
   let visualLane = 0;
   let entities = [];
@@ -36,8 +44,26 @@ export function skyCourier(content) {
   }, 'button primary');
   const left = button('← Left', () => steer(-1));
   const right = button('Right →', () => steer(1));
-  controls.append(left, startButton, right);
-  content.append(canvas, controls, status);
+  const quit = button('End flight', () => {
+    cancelAnimationFrame(frame);
+    best = Math.max(best, score());
+    try { localStorage.setItem(bestKey(), best); } catch { /* Storage unavailable. */ }
+    state = 'over';
+    updateControls();
+    announce();
+    draw();
+  });
+  controls.append(left, startButton, right, quit);
+  content.append(field('Flight route', route), canvas, controls, status);
+  route.addEventListener('change', () => {
+    try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { best = 0; }
+    lane = visualLane = distance = stars = 0;
+    entities = [];
+    state = 'ready';
+    updateControls();
+    announce();
+    draw();
+  });
   let swipe;
   canvas.addEventListener('pointerdown', event => {
     if (state !== 'running' || event.pointerType === 'mouse') return;
@@ -58,6 +84,8 @@ export function skyCourier(content) {
   function updateControls() {
     const running = state === 'running';
     left.disabled = right.disabled = !running;
+    route.disabled = running || state === 'paused';
+    quit.disabled = !route.disabled;
     startButton.textContent = running ? 'Pause' : state === 'paused' ? 'Resume' : state === 'over' ? 'Fly again' : 'Start flight';
   }
   function announce() {
@@ -86,6 +114,7 @@ export function skyCourier(content) {
   function start() {
     lane = visualLane = previousLane = distance = stars = 0;
     entities = [];
+    shield = profiles[route.value].shield;
     nextRow = 380;
     resume();
   }
@@ -93,15 +122,17 @@ export function skyCourier(content) {
     const open = shuffle([-1, 0, 1].filter(candidate => Math.abs(candidate - previousLane) <= 1))[0];
     const closed = shuffle([-1, 0, 1].filter(candidate => candidate !== open));
     entities.push({ lane: closed[0], at: nextRow, hazard: true });
-    if (distance > 1300 && Math.random() < 0.55) entities.push({ lane: closed[1], at: nextRow, hazard: true });
+    const profile = profiles[route.value];
+    if (distance > profile.double && Math.random() < profile.hazard) entities.push({ lane: closed[1], at: nextRow, hazard: true });
     entities.push({ lane: open, at: nextRow, hazard: false });
     previousLane = open;
-    nextRow += Math.max(235, 320 - distance / 100);
+    nextRow += profile.spacing * Math.max(235, 320 - distance / 100);
   }
   function tick(now) {
     const elapsed = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
-    distance += Math.min(390, 178 + distance / 41) * elapsed;
+    const profile = profiles[route.value];
+    distance += Math.min(profile.max, profile.speed + distance / 41) * elapsed;
     visualLane += (lane - visualLane) * Math.min(1, elapsed * 14);
     while (nextRow < distance + reach) addRow();
     for (const item of entities) {
@@ -109,8 +140,13 @@ export function skyCourier(content) {
       item.passed = true;
       if (item.lane !== Math.round(visualLane)) continue;
       if (item.hazard) {
+        if (shield) {
+          shield--;
+          status.textContent = 'Shield absorbed the collision.';
+          continue;
+        }
         best = Math.max(best, score());
-        try { localStorage.setItem(bestKey, best); } catch { /* Storage can be disabled. */ }
+        try { localStorage.setItem(bestKey(), best); } catch { /* Storage can be disabled. */ }
         state = 'over';
         updateControls();
         announce();

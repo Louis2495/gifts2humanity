@@ -351,3 +351,20 @@ progress { display: block; width: 100%; margin-block: 12px; accent-color: var(--
 .data-columns li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 7px; align-items: center; margin-bottom: 5px; }
 .data-preview td { min-width: 6rem; max-width: 20rem; }
 .data-work-pane details, .schedule-results details { margin-block: 8px; }
+
+.placement-heading .quiz-question { margin-block: 5px 0; }
+.placement-heading .description { margin-top: 4px; }
+.placement-map { aspect-ratio: 16 / 9; }
+.placement-map.placement-zoomed { cursor: grab; touch-action: none; }
+.placement-map.placement-zoomed:active { cursor: grabbing; }
+.placement-review, .capital-review ol, .rally-splits { max-height: 220px; overflow: auto; }
+.puzzle-hint { outline: 3px solid #5c3fa3; outline-offset: -3px; }
+.picture-grid { grid-template-columns: minmax(33px, 1.1fr) repeat(var(--picture-size, 5), minmax(0, 1fr)); max-width: 500px; gap: 2px; align-items: stretch; }
+.picture-grid .cell { font-size: clamp(.64rem, 3vw, 1.25rem); min-width: 0; padding: 0; border-radius: 4px; }
+.picture-column-clue, .picture-row-clue { display: flex; align-items: end; justify-content: center; font-size: clamp(.62rem, 2.65vw, .94rem); line-height: 1.15; white-space: pre-line; text-align: center; padding: 2px; font-weight: 700; }
+.picture-row-clue { align-items: center; justify-content: end; white-space: normal; }
+.connect-last { box-shadow: inset 0 0 0 2px #16092670; }
+.connect-last.connect-winning { box-shadow: inset 0 0 0 2px #ffffff, 0 0 7px #fff7ba; }
+.slide-reference { display: grid; grid-template-columns: repeat(var(--size), 1fr); gap: 3px; width: min(100%, 220px); margin-block: 6px; }
+.slide-reference span { display: grid; place-items: center; aspect-ratio: 1; background: #e2d7ee; border: 1px solid #b9a7ca; border-radius: 5px; }
+.slide-reference span:empty { background: transparent; border-style: dashed; }

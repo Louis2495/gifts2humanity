@@ -22,8 +22,12 @@ export function icegateRally(content) {
   const status = statusLine();
   const hud = element('p', '', 'action-hud');
   const controls = element('div', '', 'control-row arcade-controls');
+  const splitList = element('ol', '', 'rally-splits');
+  const splits = element('details');
+  splits.append(element('summary', 'Gate splits'), splitList);
+  splits.hidden = true;
   const keys = new Set();
-  let track, x, speed, velocity, course, elapsed, penalty, clear, gateIndex, gates, best, boost, notice, state, target, pointer, frame, last;
+  let track, x, speed, velocity, course, elapsed, penalty, clear, gateIndex, gates, best, bestSplits, currentSplits, boost, notice, state, target, pointer, frame, last;
   const start = button('Start race', startOrPause, 'button primary');
 
   function setup() {
@@ -32,9 +36,18 @@ export function icegateRally(content) {
     x = velocity = speed = elapsed = penalty = course = clear = gateIndex = boost = 0;
     target = pointer = undefined;
     notice = '';
+    currentSplits = [];
+    splitList.replaceChildren();
+    splits.hidden = true;
+    splits.open = false;
     state = 'ready';
     keys.clear();
-    try { best = Number(localStorage.getItem('gifts-rally-' + selector.value)) || 0; } catch { best = 0; }
+    bestSplits = [];
+    try {
+      best = Number(localStorage.getItem('gifts-rally-' + selector.value)) || 0;
+      const saved = JSON.parse(localStorage.getItem('gifts-rally-splits-' + selector.value));
+      if (Array.isArray(saved) && saved.length === gates.length && saved.every(Number.isFinite)) bestSplits = saved;
+    } catch { best = 0; }
     setState('ready');
   }
   function setState(next, message = '') {
@@ -85,13 +98,22 @@ export function icegateRally(content) {
         penalty += 2;
         notice = 'MISSED GATE · +2s';
       }
-      status.textContent = notice;
+      const split = elapsed + penalty;
+      currentSplits.push(split);
+      const difference = bestSplits.length ? split - bestSplits[gateIndex - 1] : null;
+      const compare = difference === null ? '' : ` · ${difference >= 0 ? '+' : '−'}${Math.abs(difference).toFixed(1)}s vs best`;
+      splits.hidden = false;
+      splitList.append(element('li', `Gate ${gateIndex} · ${split.toFixed(1)}s${compare} · ${notice.startsWith('GATE') ? 'Clear' : 'Missed'}`));
+      status.textContent = notice + compare;
     }
     if (course >= end) {
       const total = elapsed + penalty;
       if (!best || total < best) {
         best = total;
-        try { localStorage.setItem('gifts-rally-' + selector.value, String(best)); } catch { /* Storage unavailable. */ }
+        try {
+          localStorage.setItem('gifts-rally-' + selector.value, String(best));
+          localStorage.setItem('gifts-rally-splits-' + selector.value, JSON.stringify(currentSplits));
+        } catch { /* Storage unavailable. */ }
       }
       setState('finished', `Finished in ${total.toFixed(1)}s with ${clear} of ${gates.length} gates.`);
     }
@@ -191,7 +213,7 @@ export function icegateRally(content) {
   selector.addEventListener('change', setup);
   controls.append(start, button('Restart race', setup));
   content.append(element('p', 'Steer through the gates with left and right arrows or drag on the track. Clean gates boost your speed. Down arrow brakes. A miss adds two seconds.'),
-    field('Track', selector), canvas, hud, controls, status);
+    field('Track', selector), canvas, hud, controls, status, splits);
   document.addEventListener('keydown', keydown);
   document.addEventListener('keyup', keyup);
   window.addEventListener('blur', pause);

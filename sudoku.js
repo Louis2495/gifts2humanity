@@ -78,6 +78,11 @@ export function sudoku(content) {
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', 'Sudoku board');
   const history = [];
+  const storage = 'gifts-sudoku-v2';
+  function save() {
+    try { localStorage.setItem(storage, JSON.stringify({ difficulty: difficulty.value, givens, solution, board, notes, selected, marking, history })); }
+    catch { /* Storage unavailable. */ }
+  }
   let givens, solution, board, notes, selected, marking = false, completed, marked = new Set();
   const cells = indices.map(index => button('', () => choose(index, false), 'sudoku-cell'));
   const pad = element('div', '', 'sudoku-pad');
@@ -87,6 +92,7 @@ export function sudoku(content) {
     marking = !marking;
     mode.setAttribute('aria-pressed', String(marking));
     status.textContent = marking ? 'Pencil marks on.' : 'Pencil marks off.';
+    save();
   });
   mode.setAttribute('aria-pressed', 'false');
   const erase = button('Erase', () => edit(0));
@@ -123,6 +129,7 @@ export function sudoku(content) {
     const locked = completed || Boolean(givens[selected]);
     for (const key of [...numberButtons, erase, hint]) key.disabled = locked;
     undo.disabled = !history.length;
+    save();
   }
   function choose(index, focus) {
     selected = index;
@@ -188,5 +195,28 @@ export function sudoku(content) {
   grid.append(...cells);
   content.append(field('Difficulty', difficulty), grid, pad, actions, status);
   difficulty.addEventListener('change', start);
+  try {
+    const saved = JSON.parse(localStorage.getItem(storage));
+    const digitsOnly = values => Array.isArray(values) && values.length === 81
+      && values.every(value => Number.isInteger(value) && value >= 0 && value <= 9);
+    if (saved && Object.hasOwn(sizes, saved.difficulty) && digitsOnly(saved.board) && digitsOnly(saved.givens)
+        && digitsOnly(saved.solution) && saved.solution.every(Boolean)
+        && saved.givens.every((given, i) => !given || given === saved.solution[i] && given === saved.board[i])
+        && Array.isArray(saved.notes) && saved.notes.length === 81 && saved.notes.every(value => Number.isInteger(value) && value >= 0 && value <= 1022)
+        && Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < 81 && Array.isArray(saved.history)
+        && saved.history.every(move => move && Number.isInteger(move.index) && move.index >= 0 && move.index < 81
+          && !saved.givens[move.index] && Number.isInteger(move.value) && move.value >= 0 && move.value <= 9
+          && Number.isInteger(move.notes) && move.notes >= 0 && move.notes <= 1022)) {
+      ({ givens, solution, board, notes, selected } = saved);
+      marking = Boolean(saved.marking);
+      history.push(...saved.history);
+      difficulty.value = saved.difficulty;
+      completed = board.every((digit, index) => digit === solution[index]);
+      mode.setAttribute('aria-pressed', String(marking));
+      status.textContent = completed ? 'Sudoku solved!' : 'Saved puzzle restored.';
+      draw();
+      return;
+    }
+  } catch { /* Start fresh if the session is unavailable. */ }
   start();
 }

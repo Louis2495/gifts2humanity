@@ -4,7 +4,7 @@ import { field, select, toolForm } from './tool-ui.js';
 const datasets = new Map();
 function load(name) {
   if (!datasets.has(name)) {
-    const file = new URL(`./map-data/${name}.json`, import.meta.url);
+    const file = new URL(`./map-data/${name}.json?v=placement-1`, import.meta.url);
     const request = fetch(file).then(response => {
       if (!response.ok) throw new Error('Map data could not be loaded.');
       return response.json();
@@ -84,7 +84,7 @@ function answerInput(label) {
   return input;
 }
 
-function recall(content, { places, label, onGuess, onReset, formHost = content }) {
+function recall(content, { places, label, onGuess, onReset, storage, formHost = content }) {
   const host = element('div', '', 'quiz-recall');
   const status = statusLine();
   const input = answerInput(label);
@@ -104,6 +104,15 @@ function recall(content, { places, label, onGuess, onReset, formHost = content }
     }
     return false;
   }));
+  function persist() {
+    if (!storage) return;
+    try { localStorage.setItem(storage, JSON.stringify([...found])); } catch { /* Storage unavailable. */ }
+  }
+  function record(match) {
+    found.add(match.id);
+    onGuess(match);
+    results.prepend(element('li', match.name));
+  }
   function grade(automatic) {
     const key = normalize(input.value);
     if (automatic && prefixes.has(key)) return;
@@ -116,9 +125,8 @@ function recall(content, { places, label, onGuess, onReset, formHost = content }
       if (!automatic) status.textContent = `${match.name} is already on your list.`;
       return;
     }
-    found.add(match.id);
-    onGuess(match);
-    results.prepend(element('li', match.name));
+    record(match);
+    persist();
     input.value = '';
     status.textContent = `${match.name} · ${found.size} of ${places.length}${found.size === places.length ? ' · Complete!' : ''}`;
   }
@@ -129,6 +137,7 @@ function recall(content, { places, label, onGuess, onReset, formHost = content }
   form.classList.add('quiz-form');
   form.append(button('Reset', () => {
     found.clear();
+    persist();
     results.replaceChildren();
     onReset();
     input.value = '';
@@ -136,7 +145,14 @@ function recall(content, { places, label, onGuess, onReset, formHost = content }
     input.focus();
   }));
   input.addEventListener('input', () => grade(true));
-  status.textContent = `0 of ${places.length}`;
+  if (storage) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storage));
+      const byId = new Map(places.map(place => [place.id, place]));
+      if (Array.isArray(saved)) for (const id of saved) if (!found.has(id) && byId.has(id)) record(byId.get(id));
+    } catch { /* Storage unavailable. */ }
+  }
+  status.textContent = `${found.size} of ${places.length}${found.size ? ' · Progress restored' : ''}`;
   host.append(status, results);
   formHost.append(host);
 }
@@ -149,6 +165,7 @@ function nameRegions(content, data, states) {
   recall(content, {
     places: data.places,
     label: states ? 'Type a state' : 'Type a country',
+    storage: states ? 'gifts-geo-found-states' : 'gifts-geo-found-world',
     onGuess: place => highlight(place.id, 'map-found'),
     onReset: () => map.querySelectorAll('.map-found').forEach(node => node.classList.remove('map-found')),
     formHost: controls,
@@ -158,13 +175,21 @@ function nameRegions(content, data, states) {
 function capitals(content, data) {
   const decks = ['World', ...new Set(data.places.map(place => place.region))];
   const region = select(Object.fromEntries(decks.map(name => [name, name])));
+  const length = select({ 10: '10 countries', 20: '20 countries', all: 'Full region deck' });
+  length.value = '20';
+  const selection = element('div', '', 'tool-fields');
+  selection.append(field('Region', region), field('Round length', length));
+  const review = element('ol');
+  const details = element('details', '', 'capital-review');
+  details.append(element('summary', 'Review this round'), review);
+  details.hidden = true;
   const question = element('p', '', 'quiz-question');
   const input = answerInput('Capital city');
   const status = statusLine();
   const controls = element('div');
   const map = makeMap(controls, 1000, 496, 'Map of the current country');
   const highlight = pathsOn(map, data.paths);
-  let deck, current, right, attempted, marker;
+  let deck, current, right, attempted, marker, total;
   function next() {
     if (current) highlight(current.id, 'map-current', false);
     marker?.remove();
@@ -174,6 +199,7 @@ function capitals(content, data) {
     form.querySelectorAll('button[type=submit], button:not([type=submit])').forEach(control => { control.disabled = !current; });
     if (!current) {
       question.textContent = `Round complete · ${right} of ${attempted} correct`;
+      details.open = true;
       return;
     }
     highlight(current.id, 'map-current');
@@ -182,15 +208,24 @@ function capitals(content, data) {
       marker = svg('circle', { cx: current.center[0], cy: current.center[1], r: 4, class: 'map-focus-dot' });
       map.append(marker);
     }
-    question.textContent = `Capital of ${current.name}?`;
+    question.textContent = `Capital of ${current.name}? (${attempted + 1}/${total})`;
   }
   function start() {
     deck = shuffle(data.places.filter(place => place.capitals?.length && (region.value === 'World' || place.region === region.value)));
+    if (length.value !== 'all') deck = deck.slice(0, Number(length.value));
+    total = deck.length;
     right = attempted = 0;
+    details.hidden = true;
+    details.open = false;
+    review.replaceChildren();
     status.textContent = '';
     next();
   }
-  content.append(field('Region', region), question);
+  function log(result) {
+    review.append(element('li', `${current.name} · ${current.capitals.join(' / ')} · ${result}`));
+    details.hidden = false;
+  }
+  content.append(selection, question);
   const form = toolForm(content, [input], 'Check answer', () => {
     const guess = normalize(input.value);
     if (!current || !guess) return;
@@ -198,6 +233,7 @@ function capitals(content, data) {
     if (accepted) {
       attempted++;
       right++;
+      log('Correct');
       status.textContent = `Correct for ${current.name} · ${right} of ${attempted}`;
       next();
       if (current) input.focus();
@@ -210,12 +246,14 @@ function capitals(content, data) {
   form.append(button('Skip', () => {
     if (!current) return;
     attempted++;
+    log('Skipped');
     status.textContent = `${current.name} · ${current.capitals.join(' / ')}`;
     next();
     if (current) input.focus();
   }));
-  content.append(status, controls, button('New round', start));
+  content.append(status, controls, button('New round', start), details);
   region.addEventListener('change', start);
+  length.addEventListener('change', start);
   start();
 }
 
@@ -231,17 +269,18 @@ const aliases = {
   VN: { 'Ho Chi Minh City': ['Saigon'] },
   UA: { 'Kyiv': ['Kiev'] },
 };
-const placementCountries = new Set('AR AU BR CA CN DE EG ES FR GB ID IN IT JP KE MX NG NZ PH PL TR US VN ZA'.split(' '));
-
 function countryPicker(content, data, mode) {
-  const eligible = data.places.filter(place => mode === 'recall' || placementCountries.has(place.id));
+  const eligible = data.places;
   const picker = select({});
   for (const country of eligible) {
     const option = element('option', country.name);
     option.value = country.id;
     picker.append(option);
   }
-  picker.value = 'US';
+  const preference = 'gifts-geo-country-' + mode;
+  let remembered;
+  try { remembered = localStorage.getItem(preference); } catch { /* Storage unavailable. */ }
+  picker.value = eligible.some(place => place.id === remembered) ? remembered : 'US';
   const body = element('div');
   content.append(field('Country', picker), body);
   let sequence = 0;
@@ -252,7 +291,10 @@ function countryPicker(content, data, mode) {
     status.textContent = 'Loading cities…';
     body.replaceChildren(status);
     try {
-      const cities = await load('cities-' + country.region.toLowerCase());
+      const cities = await load((mode === 'recall' ? 'cities-' : 'placement-') + country.region.toLowerCase());
+      if (current === sequence) {
+        try { localStorage.setItem(preference, country.id); } catch { /* Storage unavailable. */ }
+      }
       if (current !== sequence) return;
       if (mode === 'recall') cityRecall(body, country, cities[country.id]);
       else placeCity(body, country, cities[country.id]);
@@ -276,13 +318,13 @@ function cityRecall(content, country, data) {
   const markerLayer = svg('g', {});
   map.append(markerLayer);
   const alternate = aliases[country.id] || {};
-  const places = data.cities.map(([name, x, y], id) => ({ id, name, answers: alternate[name], x, y }));
+  const places = data.cities.map(([name, x, y]) => ({ id: name, name, answers: alternate[name], x, y }));
   if (!places.length) {
     control.textContent = 'The source has no city entries for this country.';
     return;
   }
   recall(content, {
-    places, label: 'Type a city', formHost: control,
+    places, label: 'Type a city', formHost: control, storage: 'gifts-geo-found-cities-' + country.id,
     onGuess: city => markerLayer.append(svg('circle', { cx: city.x, cy: city.y, r: 4, class: 'map-city' })),
     onReset: () => markerLayer.replaceChildren(),
   });
@@ -304,68 +346,210 @@ function distanceKm(data, x, y, targetLon, targetLat) {
 }
 
 function placeCity(content, country, data) {
+  const tier = select({ major: 'Major cities · up to 25', regional: 'Regional · up to 150', all: 'All available cities' });
+  const length = select({ '5': '5 cities', '10': '10 cities', '20': '20 cities', practice: 'Free practice' });
+  length.value = '10';
+  const settings = element('div', '', 'tool-fields');
+  settings.append(field('City pool', tier), field('Round length', length));
+  const heading = element('div', '', 'placement-heading');
   const prompt = element('p', '', 'quiz-question');
+  const stats = element('p', '', 'description');
   const status = statusLine();
-  content.append(prompt, element('p', 'Click or tap the outline to drop a pin. With the map focused, use the arrow keys and press Enter.'));
-  const map = makeMap(content, 640, 360, `Map of ${country.name}. Use arrows to move the crosshair and Enter to place a pin.`);
+  heading.append(prompt, stats);
+  content.append(settings, heading);
+  const map = makeMap(content, 640, 360, `Map of ${country.name}. Arrow keys move the crosshair, Enter places a pin, and plus or minus zooms.`);
   map.setAttribute('role', 'application');
   map.setAttribute('tabindex', '0');
-  map.append(svg('path', { d: data.outline, class: 'map-outline' }));
+  map.classList.add('placement-map');
+  const outline = svg('path', { d: data.outline, class: 'map-outline', 'vector-effect': 'non-scaling-stroke' });
+  map.append(outline);
   const markers = svg('g', {});
-  const cross = svg('path', { d: 'M-9 0H9 M0-9V9', class: 'map-crosshair' });
+  const cross = svg('path', { d: 'M-9 0H9 M0-9V9', class: 'map-crosshair', 'vector-effect': 'non-scaling-stroke' });
   map.append(markers, cross);
-  let deck = shuffle(data.targets);
-  let target, x, y, completed, score, count;
-  function position() { cross.setAttribute('transform', `translate(${x} ${y})`); }
-  function next() {
-    if (!deck.length) deck = shuffle(data.targets.filter(city => city !== target));
-    target = deck.pop();
-    completed = false;
+  const review = element('ol', '', 'placement-review');
+  const details = element('details');
+  details.append(element('summary', 'Round review'), review);
+  details.hidden = true;
+  let pool, deck, target, total, history, x, y, zoom, centerX, centerY, drag, blockClick, aim, done;
+  const size = { x: 640, y: 360 };
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function position() {
+    cross.setAttribute('transform', `translate(${x} ${y}) scale(${1 / zoom})`);
+  }
+  function frame(cx = 320, cy = 180) {
+    const width = size.x / zoom;
+    const height = size.y / zoom;
+    centerX = clamp(cx, width / 2, size.x - width / 2);
+    centerY = clamp(cy, height / 2, size.y - height / 2);
+    map.setAttribute('viewBox', `${centerX - width / 2} ${centerY - height / 2} ${width} ${height}`);
+    map.classList.toggle('placement-zoomed', zoom > 1);
+    out.disabled = zoom <= 1;
+    enlarge.disabled = zoom >= 8;
+    position();
+  }
+  function focusPoint() {
+    return { x, y };
+  }
+  function changeZoom(factor, pin = focusPoint()) {
+    zoom = clamp(zoom * factor, 1, 8);
+    frame(pin.x, pin.y);
+  }
+  function resetView() {
+    zoom = 1;
     x = 320;
     y = 180;
-    position();
+    aim = undefined;
+    frame();
+  }
+  const km = new Intl.NumberFormat();
+  function summary() {
+    const scored = history.filter(entry => entry.distance !== null);
+    const average = scored.length ? Math.round(scored.reduce((sum, entry) => sum + entry.distance, 0) / scored.length) : null;
+    return { average, scored };
+  }
+  function drawStats() {
+    const { average, scored } = summary();
+    stats.textContent = [`${km.format(pool.length)} cities in this pool`,
+      total ? `${history.length}/${total} answered` : `${history.length} answered`,
+      average !== null ? `Average ${km.format(average)} km` : '',
+      scored.length ? `Closest ${km.format(Math.min(...scored.map(entry => entry.distance)))} km` : ''].filter(Boolean).join(' · ');
+  }
+  function finish() {
+    done = true;
+    target = undefined;
+    reveal.disabled = true;
+    advance.disabled = true;
+    const { average, scored } = summary();
+    prompt.textContent = 'Round complete';
+    let record = '';
+    if (scored.length === total) {
+      const key = `gifts-placement-best-${country.id}-${tier.value}-${total}`;
+      try {
+        const value = localStorage.getItem(key);
+        const best = value === null ? Infinity : Number(value);
+        if (average < best) localStorage.setItem(key, String(average));
+        record = ` · Best ${km.format(Math.min(best, average))} km`;
+      } catch { /* Storage unavailable. */ }
+    }
+    status.textContent = average === null ? 'All cities revealed. Start another round to try some guesses.'
+      : `Average error ${km.format(average)} km from ${scored.length} guesses${record}.`;
+    details.open = true;
+    startButton.focus();
+  }
+  function next() {
+    if (total && history.length >= total) return finish();
+    if (!deck.length) {
+      deck = shuffle(pool);
+      if (deck.length > 1 && deck.at(-1) === target) [deck[0], deck[deck.length - 1]] = [deck.at(-1), deck[0]];
+    }
+    target = deck.pop();
+    done = false;
+    drag = undefined;
+    blockClick = false;
+    resetView();
     markers.replaceChildren();
     map.classList.remove('map-guessed');
     prompt.textContent = `Place ${target[0]}`;
-    status.textContent = count ? `Average error: ${Math.round(score / count).toLocaleString()} km over ${count} ${count === 1 ? 'guess' : 'guesses'}` : '';
+    reveal.disabled = false;
+    advance.disabled = true;
+    status.textContent = '';
+    drawStats();
   }
-  function guess(px, py) {
-    if (completed || px < 0 || px > 640 || py < 0 || py > 360) return;
-    completed = true;
+  function start() {
+    pool = data.targets.slice(0, tier.value === 'major' ? 25 : tier.value === 'regional' ? 150 : data.targets.length);
+    total = length.value === 'practice' ? 0 : Math.min(Number(length.value), pool.length);
+    deck = shuffle(pool);
+    history = [];
+    details.hidden = true;
+    details.open = false;
+    review.replaceChildren();
+    next();
+  }
+  function answer(px, py, skipped = false) {
+    if (done || !target || (!skipped && (px < 0 || px > 640 || py < 0 || py > 360))) return;
+    done = true;
     const [name, tx, ty, lon, lat] = target;
-    const distance = distanceKm(data, px, py, lon, lat);
-    score += distance;
-    count++;
+    const distance = skipped ? null : distanceKm(data, px, py, lon, lat);
+    history.push({ distance });
+    details.hidden = false;
+    const label = skipped ? 'Revealed' : km.format(distance) + ' km';
+    review.append(element('li', `${name} · ${label}`));
+    resetView();
     map.classList.add('map-guessed');
-    markers.append(svg('path', { d: `M${px},${py} L${tx},${ty}`, class: 'map-miss-line' }),
-      svg('circle', { cx: px, cy: py, r: 5, class: 'map-guess' }),
-      svg('circle', { cx: tx, cy: ty, r: 6, class: 'map-city' }));
-    status.textContent = `${name} is ${distance.toLocaleString()} km from your pin. Green marks the city.`;
+    if (!skipped) {
+      markers.append(svg('path', { d: `M${px},${py} L${tx},${ty}`, class: 'map-miss-line', 'vector-effect': 'non-scaling-stroke' }),
+        svg('circle', { cx: px, cy: py, r: 4, class: 'map-guess' }));
+    }
+    markers.append(svg('circle', { cx: tx, cy: ty, r: 5, class: 'map-city' }));
+    status.textContent = skipped ? `${name} is marked in green.` : `${km.format(distance)} km off. Green marks ${name}.`;
+    advance.textContent = total && history.length === total ? 'See results' : 'Next city';
+    advance.disabled = false;
+    reveal.disabled = true;
+    drawStats();
     advance.focus();
   }
-  map.addEventListener('click', event => {
+  function point(event) {
     const matrix = map.getScreenCTM();
-    if (!matrix) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    guess(point.x, point.y);
+    return matrix && new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  }
+  map.addEventListener('pointerdown', event => {
+    blockClick = false;
+    if (zoom <= 1 || event.button !== 0) return;
+    const coordinate = point(event);
+    if (!coordinate) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, cx: centerX, cy: centerY, scale: map.getScreenCTM().a };
+  });
+  map.addEventListener('pointermove', event => {
+    aim = point(event);
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!blockClick && Math.hypot(dx, dy) < 6) return;
+    blockClick = true;
+    if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId);
+    frame(drag.cx - dx / drag.scale, drag.cy - dy / drag.scale);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+    map.addEventListener(event, () => { drag = undefined; });
+  }
+  map.addEventListener('click', event => {
+    if (blockClick) {
+      blockClick = false;
+      return;
+    }
+    const coordinate = point(event);
+    if (coordinate) answer(coordinate.x, coordinate.y);
   });
   map.addEventListener('keydown', event => {
+    if (event.key === '+' || event.key === '=') { event.preventDefault(); changeZoom(2); return; }
+    if (event.key === '-') { event.preventDefault(); changeZoom(.5); return; }
     const delta = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
-    if (completed || (!delta && !['Enter', ' '].includes(event.key))) return;
+    if (!delta && !['Enter', ' '].includes(event.key)) return;
     event.preventDefault();
-    if (!delta) return guess(x, y);
-    const step = event.shiftKey ? 20 : 5;
-    x = Math.max(0, Math.min(640, x + delta[0] * step));
-    y = Math.max(0, Math.min(360, y + delta[1] * step));
-    position();
+    if (!delta) return answer(x, y);
+    const step = (event.shiftKey ? 20 : 5) / zoom;
+    x = clamp(x + delta[0] * step, 0, 640);
+    y = clamp(y + delta[1] * step, 0, 360);
+    if (zoom > 1) frame(x, y);
+    else position();
   });
+  const toolbar = element('div', '', 'control-row');
+  const enlarge = button('Zoom in', () => {
+    if (aim && zoom === 1) { x = clamp(aim.x, 0, 640); y = clamp(aim.y, 0, 360); }
+    changeZoom(2);
+  });
+  const out = button('Zoom out', () => changeZoom(.5, { x: centerX, y: centerY }));
+  const reveal = button('Reveal city', () => answer(0, 0, true));
   const advance = button('Next city', () => {
     next();
-    map.focus();
-  });
-  content.append(status, advance);
-  score = count = 0;
-  next();
+    if (target) map.focus();
+  }, 'button primary');
+  const startButton = button('New round', start);
+  toolbar.append(enlarge, out, button('Reset map view', resetView), reveal, advance, startButton);
+  content.append(toolbar, status, details);
+  for (const control of [tier, length]) control.addEventListener('change', start);
+  start();
 }
 
 export const geography = {

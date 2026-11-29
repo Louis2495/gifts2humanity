@@ -1,4 +1,5 @@
 import { button, element, shuffle, statusLine } from './ui.js';
+import { field, select } from './tool-ui.js';
 
 function brickRally(content) {
   const canvas = element('canvas', '', 'arcade-canvas');
@@ -8,6 +9,7 @@ function brickRally(content) {
   const ctx = canvas.getContext('2d');
   const status = statusLine();
   const controls = element('div', '', 'control-row arcade-controls');
+  const stages = 6;
   const palette = ['#fda6c8', '#cbbbff', '#83e8f0', '#9ef2b5', '#ffcd89'];
   const paddle = { x: 250, y: 356, width: 100, height: 12 };
   const ball = { x: 300, y: 347, dx: 0, dy: 0, radius: 7 };
@@ -18,11 +20,15 @@ function brickRally(content) {
 
   function build() {
     bricks = [];
-    for (let row = 0; row < 3 + stage; row++) {
+    for (let row = 0; row < Math.min(7, 3 + stage); row++) {
       for (let col = 0; col < 9; col++) {
         if (stage === 2 && (row + col) % 4 === 0) continue;
         if (stage === 3 && row <= 1 && (col === 0 || col === 8)) continue;
-        bricks.push({ x: 25 + 62 * col, y: 67 + 24 * row, color: palette[row % palette.length], alive: true });
+        if (stage === 4 && Math.abs(col - 4) > row + 1) continue;
+        if (stage === 5 && (col === 4 || Math.abs(col - 4) === (row % 4) + 1)) continue;
+        if (stage === 6 && row % 2 === 1 && col % 2 === 0) continue;
+        const hp = stage >= 4 && (row + col) % 3 === 0 ? 2 : 1;
+        bricks.push({ x: 25 + 62 * col, y: 67 + 24 * row, color: palette[row % palette.length], hp });
       }
     }
   }
@@ -34,7 +40,7 @@ function brickRally(content) {
   }
   function message() {
     start.textContent = ({ serve: 'Launch', playing: 'Pause', paused: 'Resume', between: 'Next stage', lost: 'Play again', won: 'Play again' })[state];
-    status.textContent = `Stage ${stage}/3 · ${lives} ${lives === 1 ? 'ball' : 'balls'} left · Score ${score} · Best ${best}`;
+    status.textContent = `Stage ${stage}/${stages} · ${lives} ${lives === 1 ? 'ball' : 'balls'} left · Score ${score} · Best ${best}`;
   }
   function transition(next) {
     state = next;
@@ -52,11 +58,12 @@ function brickRally(content) {
       resetBall();
     } else if (state === 'between') {
       stage++;
+      lives = Math.min(5, lives + 1);
       build();
       resetBall();
     }
     ball.dx = (stage % 2 ? 1 : -1) * (110 + stage * 15);
-    ball.dy = -250 - stage * 25;
+    ball.dy = -250 - Math.min(stage, 4) * 25;
     transition('playing');
   }
   function setPaddle(x) {
@@ -69,6 +76,7 @@ function brickRally(content) {
       if (direction) setPaddle(paddle.x + direction * 465 * dt);
     }
     if (state !== 'playing') return;
+    const lastX = ball.x;
     const lastY = ball.y;
     ball.x += ball.dx * dt;
     ball.y += ball.dy * dt;
@@ -84,23 +92,28 @@ function brickRally(content) {
       ball.x >= paddle.x - ball.radius && ball.x <= paddle.x + paddle.width + ball.radius) {
       const hit = (ball.x - paddle.x - paddle.width / 2) / (paddle.width / 2);
       const speed = Math.min(470, Math.hypot(ball.dx, ball.dy) * 1.045);
-      const angle = Math.max(-1, Math.min(1, hit)) * 1.08;
+      const angle = Math.abs(hit) < .11 ? .13 * (Math.sign(ball.dx) || 1) : Math.max(-1, Math.min(1, hit)) * 1.08;
       ball.dx = speed * Math.sin(angle);
       ball.dy = -speed * Math.cos(angle);
       ball.y = paddle.y - ball.radius;
     }
     for (const brick of bricks) {
-      if (!brick.alive || ball.x + ball.radius < brick.x || ball.x - ball.radius > brick.x + 54 ||
+      if (!brick.hp || ball.x + ball.radius < brick.x || ball.x - ball.radius > brick.x + 54 ||
         ball.y + ball.radius < brick.y || ball.y - ball.radius > brick.y + 16) continue;
-      brick.alive = false;
-      if (lastY + ball.radius <= brick.y || lastY - ball.radius >= brick.y + 16) ball.dy *= -1;
-      else ball.dx *= -1;
-      score += 10 * stage;
+      brick.hp--;
+      if (lastY + ball.radius <= brick.y || lastY - ball.radius >= brick.y + 16) {
+        ball.dy *= -1;
+        ball.y = lastY;
+      } else {
+        ball.dx *= -1;
+        ball.x = lastX;
+      }
+      score += (brick.hp ? 4 : 10) * stage;
       if (score > best) {
         best = score;
         try { localStorage.setItem('gifts-brick-best', String(best)); } catch { /* Storage unavailable. */ }
       }
-      if (bricks.every(target => !target.alive)) transition(stage === 3 ? 'won' : 'between');
+      if (bricks.every(target => !target.hp)) transition(stage === stages ? 'won' : 'between');
       else message();
       break;
     }
@@ -125,11 +138,15 @@ function brickRally(content) {
     ctx.fillText(`SCORE ${score}`, 238, 29);
     ctx.fillText(`BALLS ${lives}`, 478, 29);
     for (const brick of bricks) {
-      if (!brick.alive) continue;
+      if (!brick.hp) continue;
       ctx.fillStyle = brick.color;
       ctx.fillRect(brick.x, brick.y, 54, 16);
       ctx.fillStyle = '#ffffff42';
       ctx.fillRect(brick.x, brick.y, 54, 3);
+      if (brick.hp > 1) {
+        ctx.fillStyle = '#292044';
+        ctx.fillRect(brick.x + 17, brick.y + 7, 20, 3);
+      }
     }
     ctx.fillStyle = '#b8fcdf';
     ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
@@ -180,7 +197,7 @@ function brickRally(content) {
     if (state === 'serve') draw();
   });
   canvas.addEventListener('pointerdown', event => canvas.setPointerCapture(event.pointerId));
-  content.append(element('p', 'Move with the arrow keys, mouse, or a swipe. Clear three stages before you lose your three balls.'), canvas, controls, status);
+  content.append(element('p', 'Move with the arrow keys, mouse, or a swipe. Clear six stages. Striped bricks take two hits, and each stage clear earns one ball.'), canvas, controls, status);
   document.addEventListener('keydown', keydown);
   document.addEventListener('keyup', keyup);
   window.addEventListener('blur', pauseOnHide);
@@ -284,7 +301,7 @@ function gemLabyrinth(content) {
   const ctx = canvas.getContext('2d');
   const controls = element('div', '', 'control-row arcade-controls');
   const status = statusLine();
-  let level = 1, board, gems, visited, size, player, moves, completed;
+  let level = 1, board, gems, originalGems, visited, size, player, moves, completed, highlight, assisted;
   function setup() {
     size = 7 + 2 * level;
     board = createMaze(size);
@@ -295,11 +312,19 @@ function gemLabyrinth(content) {
       regions[Number(east) + 2 * Number(south)].push(i);
     }
     gems = new Set(shuffle(regions).slice(0, 3).map(region => region[Math.floor(Math.random() * region.length)]));
+    originalGems = new Set(gems);
+    restartMaze();
+  }
+  function restartMaze() {
+    gems = new Set(originalGems);
     visited = new Set([0]);
+    highlight = undefined;
+    assisted = false;
     player = moves = 0;
     completed = false;
     next.disabled = true;
     next.textContent = level === 4 ? 'Play again' : 'Next maze';
+    hint.disabled = false;
     update();
   }
   function update() {
@@ -317,6 +342,10 @@ function gemLabyrinth(content) {
       if (visited.has(i)) {
         ctx.fillStyle = '#29304d';
         ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
+      }
+      if (i === highlight) {
+        ctx.fillStyle = '#7e6943';
+        ctx.fillRect(x + 3, y + 3, cell - 6, cell - 6);
       }
       if (gems.has(i)) {
         ctx.fillStyle = '#ffbd86';
@@ -350,12 +379,46 @@ function gemLabyrinth(content) {
     if (completed || (board[player] & step.wall)) return;
     player += step.x + size * step.y;
     moves++;
+    highlight = undefined;
     visited.add(player);
     gems.delete(player);
     completed = player === board.length - 1 && !gems.size;
     next.disabled = !completed;
+    hint.disabled = completed;
     update();
+    if (completed && !assisted) {
+      try {
+        const key = 'gifts-maze-moves-' + level;
+        const best = Number(localStorage.getItem(key)) || moves;
+        if (moves <= best) localStorage.setItem(key, String(moves));
+        status.textContent += ` · Best unaided: ${Math.min(best, moves)} moves`;
+      } catch { /* Storage unavailable. */ }
+    }
   }
+  const hint = button('Show a turn', () => {
+    const goal = gems.size ? gems : new Set([board.length - 1]);
+    const queue = [player];
+    const marked = new Map([[player, null]]);
+    for (const current of queue) {
+      if (goal.has(current)) {
+        let child = current;
+        while (marked.get(child)?.parent !== player) child = marked.get(child).parent;
+        highlight = child;
+        assisted = true;
+        update();
+        status.textContent += ' · Try moving ' + marked.get(child).step.name.toLowerCase() + '.';
+        return;
+      }
+      for (const step of steps) {
+        if (board[current] & step.wall) continue;
+        const next = current + step.x + size * step.y;
+        if (!marked.has(next)) {
+          marked.set(next, { parent: current, step });
+          queue.push(next);
+        }
+      }
+    }
+  });
   const next = button('Next maze', () => { level = level === 4 ? 1 : level + 1; setup(); }, 'button primary');
   for (const step of steps) {
     const control = button(step.glyph, () => move(step));
@@ -370,7 +433,7 @@ function gemLabyrinth(content) {
   }
   document.addEventListener('keydown', keyboard);
   content.append(element('p', 'Collect all three gems, then reach the bottom-right exit. Use the arrow keys or onscreen controls.'), canvas, controls, status,
-    next, button('New maze', setup));
+    next, hint, button('Restart maze', restartMaze), button('New maze', setup));
   setup();
   return () => document.removeEventListener('keydown', keyboard);
 }
@@ -378,10 +441,13 @@ function gemLabyrinth(content) {
 function signalSequence(content) {
   const signals = ['Sun', 'Moon', 'Star', 'Comet'];
   const symbols = ['☀', '☾', '✦', '☄'];
+  const pace = select({ practice: 'Slow practice', standard: 'Standard', rapid: 'Rapid' });
+  pace.value = 'standard';
+  const bestKey = () => pace.value === 'standard' ? 'gifts-signal-best' : 'gifts-signal-best-' + pace.value;
   const status = statusLine();
   const panel = element('div', '', 'signal-board');
   let timer, sequence = [], index = 0, score = 0, state = 'ready', best = 0;
-  try { best = Number(localStorage.getItem('gifts-signal-best')) || 0; } catch { /* Storage unavailable. */ }
+  try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { /* Storage unavailable. */ }
   const pads = signals.map((name, i) => {
     const pad = button(`${symbols[i]} ${name}`, () => play(i), 'signal-pad');
     panel.append(pad);
@@ -397,7 +463,8 @@ function signalSequence(content) {
     sequence.push(Math.floor(Math.random() * pads.length));
     lock(true);
     let count = 0;
-    const hold = Math.max(210, 460 - score * 17);
+    const profile = { practice: [460, 710, 9, 240], standard: [210, 460, 17, 170], rapid: [130, 310, 20, 125] }[pace.value];
+    const hold = Math.max(profile[0], profile[1] - score * profile[2]);
     function show() {
       if (count === sequence.length) {
         state = 'guessing';
@@ -410,7 +477,7 @@ function signalSequence(content) {
       flash(pad);
       timer = setTimeout(() => {
         flash(-1);
-        timer = setTimeout(show, 170);
+        timer = setTimeout(show, profile[3]);
       }, hold);
     }
     status.textContent = 'Watch the sequence.';
@@ -423,6 +490,7 @@ function signalSequence(content) {
     if (pad !== sequence[index]) {
       state = 'over';
       start.disabled = false;
+      pace.disabled = false;
       lock(true);
       status.textContent = `Expected ${signals[sequence[index]]}. Score ${score} · Best ${best}`;
       timer = setTimeout(() => flash(-1), 220);
@@ -433,7 +501,7 @@ function signalSequence(content) {
       score++;
       if (score > best) {
         best = score;
-        try { localStorage.setItem('gifts-signal-best', String(best)); } catch { /* Storage unavailable. */ }
+        try { localStorage.setItem(bestKey(), String(best)); } catch { /* Storage unavailable. */ }
       }
       state = 'showing';
       lock(true);
@@ -450,6 +518,7 @@ function signalSequence(content) {
     sequence = [];
     score = 0;
     start.disabled = true;
+    pace.disabled = true;
     nextRound();
   }, 'button primary');
   function keyboard(event) {
@@ -458,7 +527,19 @@ function signalSequence(content) {
   document.addEventListener('keydown', keyboard);
   lock(true);
   status.textContent = `Best ${best}`;
-  content.append(element('p', 'Watch the signals, then repeat them in order. Use the tiles or keys 1–4.'), panel, start, status);
+  pace.addEventListener('change', () => {
+    try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { best = 0; }
+    status.textContent = `Best ${best}`;
+  });
+  const restart = button('End run', () => {
+    clearTimeout(timer);
+    state = 'ready';
+    start.disabled = pace.disabled = false;
+    flash(-1);
+    lock(true);
+    status.textContent = `Run ended · Score ${score} · Best ${best}`;
+  });
+  content.append(field('Pace', pace), element('p', 'Watch the signals, then repeat them in order. Use the tiles or keys 1–4.'), panel, start, restart, status);
   return () => {
     clearTimeout(timer);
     document.removeEventListener('keydown', keyboard);

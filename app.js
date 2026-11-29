@@ -1,12 +1,12 @@
-import { categories, items } from './catalog.js?v=83d72625c2b4';
+import { categories, items } from './catalog.js?v=807deaca0693';
 
 import { element } from './ui.js';
-import { games } from './games.js';
+import { games } from './games.js?v=e0985062b326';
 import { tools } from './tools.js';
 import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
-import { geography } from './geography.js';
+import { geography } from './geography.js?v=af1f6ba53a61';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
@@ -14,14 +14,14 @@ import { listTool } from './list-tool.js';
 import { bibleLibrary } from './bible.js?v=a8db3d534c45';
 import { newPrintables } from './printables.js';
 import { tabletopTools } from './tabletop-tools.js';
-import { arcadeGames } from './arcade-games.js?v=8db6fa814f08';
-import { droneRift } from './rift-game.js';
-import { pokerGrid } from './card-game.js';
-import { icegateRally } from './rally-game.js';
+import { arcadeGames } from './arcade-games.js?v=7308d3d19fd7';
+import { droneRift } from './rift-game.js?v=f4ba1bb9847a';
+import { pokerGrid } from './card-game.js?v=b3f8e3d2a591';
+import { icegateRally } from './rally-game.js?v=34788df735ac';
 import { worldClock } from './world-clock.js';
 import { projectPlanner } from './project-planner.js';
 import { dataWorkbench } from './data-workbench.js';
-import { connectFour } from './connect-four.js';
+import { connectFour } from './connect-four.js?v=e95be2f8b3e2';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');

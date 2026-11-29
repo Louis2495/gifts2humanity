@@ -1,4 +1,5 @@
 import { button, element, statusLine } from './ui.js';
+import { field, select } from './tool-ui.js';
 
 const width = 640;
 const height = 420;
@@ -15,12 +16,15 @@ export function droneRift(content) {
   const hud = element('div', '', 'action-hud');
   const upgrades = element('div', '', 'control-row rift-upgrades');
   const keys = new Set();
+  const mode = select({ standard: 'Standard · 6 waves', training: 'Training · 4 waves', overload: 'Overload · 8 waves' });
+  const profile = () => ({ standard: [6, 4, 1], training: [4, 6, .8], overload: [8, 3, 1.15] })[mode.value];
+  const bestKey = () => 'gifts-rift-best' + (mode.value === 'standard' ? '' : '-' + mode.value);
   let player, enemies, bullets, particles, wave, score, best = 0;
   let spawned, nextSpawn, cooldown, elapsed, state = 'ready', target, pointer, previous, frame;
-  try { best = Number(localStorage.getItem('gifts-rift-best')) || 0; } catch { /* Storage unavailable. */ }
+  try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { /* Storage unavailable. */ }
 
   function reset() {
-    player = { x: width / 2, y: height / 2, hp: 4, speed: 220, rate: .34, spread: 1, shield: 0, angle: -Math.PI / 2 };
+    player = { x: width / 2, y: height / 2, hp: profile()[1], speed: 220, rate: .34, spread: 1, shield: 0, angle: -Math.PI / 2 };
     enemies = [];
     bullets = [];
     particles = [];
@@ -45,12 +49,14 @@ export function droneRift(content) {
     start.textContent = ({ ready: 'Start run', playing: 'Pause', paused: 'Resume', upgrade: 'Choose an upgrade', lost: 'Play again', won: 'Play again' })[next];
     start.disabled = next === 'upgrade';
     upgrades.hidden = next !== 'upgrade';
+    quit.disabled = !['playing', 'paused', 'upgrade'].includes(next);
+    mode.disabled = ['playing', 'paused', 'upgrade'].includes(next);
     status.textContent = message;
     updateHud();
     draw();
   }
   function updateHud() {
-    hud.textContent = `Wave ${wave || 1}/6 · Hull ${player.hp}/4 · Score ${score} · Best ${best}`;
+    hud.textContent = `Wave ${wave || 1}/${profile()[0]} · Hull ${player.hp}/${profile()[1]} · Score ${score} · Best ${best}`;
   }
   function restart() {
     if (state === 'playing') return transition('paused', 'Run paused.');
@@ -63,14 +69,16 @@ export function droneRift(content) {
   function spawn() {
     const side = Math.floor(Math.random() * 4);
     const vertical = side < 2;
-    const kind = wave >= 3 && spawned % 6 === 5 ? 'tank' : wave >= 2 && spawned % 4 === 3 ? 'dart' : 'drone';
+    const kind = wave === profile()[0] && spawned === 7 + wave * 4 - 1 ? 'sentinel'
+      : wave >= 3 && spawned % 6 === 5 ? 'tank' : wave >= 2 && spawned % 4 === 3 ? 'dart' : 'drone';
     enemies.push({
       x: vertical ? (side === 0 ? -14 : width + 14) : 27 + Math.random() * (width - 54),
       y: vertical ? 25 + Math.random() * (height - 50) : (side === 2 ? -14 : height + 14),
-      size: kind === 'tank' ? 17 : kind === 'dart' ? 9 : 12,
-      hp: kind === 'tank' ? 3 : 1,
-      pace: kind === 'tank' ? 55 : kind === 'dart' ? 139 : 68 + wave * 8,
-      color: kind === 'tank' ? '#ffb076' : kind === 'dart' ? '#f589d4' : '#9b8aff',
+      size: kind === 'sentinel' ? 28 : kind === 'tank' ? 17 : kind === 'dart' ? 9 : 12,
+      hp: kind === 'sentinel' ? 24 : kind === 'tank' ? 3 : 1,
+      armor: kind === 'sentinel',
+      pace: (kind === 'sentinel' ? 92 : kind === 'tank' ? 55 : kind === 'dart' ? 139 : 68 + wave * 8) * profile()[2],
+      color: kind === 'sentinel' ? '#f8e476' : kind === 'tank' ? '#ffb076' : kind === 'dart' ? '#f589d4' : '#9b8aff',
     });
   }
   function blast(x, y, color) {
@@ -100,7 +108,7 @@ export function droneRift(content) {
     if (spawned < total && nextSpawn <= 0) {
       spawn();
       spawned++;
-      nextSpawn = Math.max(.32, .84 - wave * .075);
+      nextSpawn = Math.max(.30, .84 - wave * .075) / profile()[2];
     }
     cooldown -= dt;
     let nearest;
@@ -145,7 +153,7 @@ export function droneRift(content) {
       if (player.shield || Math.hypot(player.x - enemy.x, player.y - enemy.y) > enemy.size + 11) continue;
       player.hp--;
       player.shield = 1.12;
-      enemy.hp = 0;
+      if (!enemy.armor) enemy.hp = 0;
       blast(enemy.x, enemy.y, '#ffd79f');
       updateHud();
       if (!player.hp) {
@@ -163,14 +171,14 @@ export function droneRift(content) {
     });
     if (spawned === total && !enemies.length) {
       record();
-      if (wave === 6) transition('won', `Rift sealed! You cleared all six waves. Score ${score}.`);
+      if (wave === profile()[0]) transition('won', `Rift sealed! The Sentinel is down. Score ${score}.`);
       else transition('upgrade', `Wave ${wave} cleared. Choose an upgrade.`);
     }
   }
   function record() {
     if (score <= best) return;
     best = score;
-    try { localStorage.setItem('gifts-rift-best', String(best)); } catch { /* Storage unavailable. */ }
+    try { localStorage.setItem(bestKey(), String(best)); } catch { /* Storage unavailable. */ }
   }
   function draw() {
     ctx.fillStyle = '#10142d';
@@ -202,6 +210,12 @@ export function droneRift(content) {
       ctx.fillStyle = '#26213c';
       ctx.fillRect(-4, -4, 8, 8);
       ctx.restore();
+      if (enemy.armor) {
+        ctx.fillStyle = '#5c3c4c';
+        ctx.fillRect(enemy.x - 25, enemy.y - 32, 50, 4);
+        ctx.fillStyle = '#ffe883';
+        ctx.fillRect(enemy.x - 25, enemy.y - 32, 50 * enemy.hp / 24, 4);
+      }
     }
     for (const particle of particles) {
       ctx.globalAlpha = particle.life / .34;
@@ -273,7 +287,7 @@ export function droneRift(content) {
   for (const [name, improve] of [
     ['Faster fire', () => { player.rate *= .73; }],
     ['Spread shot', () => { player.spread++; }],
-    ['Repair + speed', () => { player.hp = Math.min(4, player.hp + 2); player.speed += 28; }],
+    ['Repair + speed', () => { player.hp = Math.min(profile()[1], player.hp + 2); player.speed += 28; }],
   ]) {
     upgrades.append(button(name, () => {
       if (state !== 'upgrade') return;
@@ -283,8 +297,17 @@ export function droneRift(content) {
     }));
   }
   const start = button('Start run', restart, 'button primary');
-  content.append(element('p', 'Move with WASD, arrow keys, or a drag on the arena. Your ship fires automatically. Survive six waves and upgrade between them.'),
-    canvas, hud, start, upgrades, status);
+  const quit = button('End mission', () => {
+    record();
+    transition('lost', `Mission ended on wave ${wave}. Score ${score}.`);
+  });
+  mode.addEventListener('change', () => {
+    try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { best = 0; }
+    reset();
+    transition('ready', 'Ready to launch.');
+  });
+  content.append(field('Mission', mode), element('p', 'Move with WASD, arrow keys, or a drag on the arena. Your ship fires automatically. Upgrade between waves, then defeat the armored Sentinel.'),
+    canvas, hud, start, quit, upgrades, status);
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', offKey);
   window.addEventListener('blur', pause);
