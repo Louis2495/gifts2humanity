@@ -131,3 +131,55 @@ dialog .button + .button { margin-left: 6px; }
 }
 .tool-field input[type="file"] { min-width: 0; max-width: 100%; }
 .color-preview { height: 36px; border: 1px solid var(--line); border-radius: 7px; margin-bottom: 10px; }
+.hero-copy h1, .hero-terms { font: inherit; font-family: Georgia, serif; font-size: clamp(2.55rem, 5.4vw, 4.75rem); line-height: 1.12; letter-spacing: -.05em; margin: 0; }
+.hero-terms { color: #3c6a53; }
+.about h1 { font-size: clamp(2.65rem, 5vw, 4.5rem); margin: 0; }
+.site-header [aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+.dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 9px; margin: -9px -8px 8px 0; }
+.dialog-actions .close { position: static; display: block; line-height: 1; padding: 5px 7px; }
+.dialog-expand { padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; color: inherit; background: transparent; font-size: .85rem; }
+.dialog-expand:hover { background: #e6eddf; }
+dialog.expanded { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 20px clamp(16px, 5vw, 50px); border: 0; border-radius: 0; }
+dialog.expanded > #item-content, dialog.expanded > h2 { max-width: 980px; margin-inline: auto; }
+dialog.expanded canvas.runner { max-width: 960px; }
+dialog.map-dialog:not(.expanded) { width: min(925px, calc(100% - 30px)); }
+dialog h2 { padding-right: 0; }
+@media print {
+  dialog.expanded:has(.print-paper) { position: static; height: auto; padding: 0; }
+}
+.dialog-expand { display: grid; place-items: center; width: 36px; height: 34px; padding: 0; }
+.dialog-expand .exit-fullscreen, dialog.expanded .enter-fullscreen { display: none; }
+dialog.expanded .exit-fullscreen { display: initial; }
+
+.quiz-map { display: block; width: 100%; max-height: 56vh; background: #d9e8e9; border: 1px solid #bfd1ce; border-radius: 10px; margin-block: 9px 13px; }
+.map-place path, .map-outline { fill: #f0eddf; stroke: #879b91; stroke-width: .66; stroke-linejoin: round; }
+.map-place.map-found path, .map-place.map-current path { fill: #397253; stroke: #32694c; }
+.map-small-place { fill: #f0eddf; stroke: #617b6d; stroke-width: .85; }
+.map-small-place.map-found, .map-small-place.map-current, .map-city { fill: #285e43; stroke: #fffdf3; stroke-width: 1.5; }
+.map-focus-dot { fill: #f6d47f; stroke: #1d3e2e; stroke-width: 1.5; }
+.quiz-map[role="application"] { cursor: crosshair; }
+.map-crosshair { stroke: #9b4334; stroke-width: 1.8; fill: none; pointer-events: none; }
+.quiz-map:not(:focus-visible) .map-crosshair, .map-guessed .map-crosshair { display: none; }
+.map-guess { fill: #be5c47; stroke: #fffdf3; stroke-width: 1.5; }
+.map-miss-line { stroke: #695d3a; stroke-width: 1.5; stroke-dasharray: 5 3; }
+.quiz-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quiz-form .button + .button { margin-left: 0; }
+.quiz-form input { min-width: 0; max-width: 100%; padding: 8px; border: 1px solid #aab5a8; border-radius: 7px; background: #fffdf7; color: inherit; }
+.quiz-found { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; max-height: 70px; overflow: auto; padding: 0; }
+.quiz-found:empty { display: none; }
+.quiz-found li { background: #e4ecdd; padding: 2px 8px; border-radius: 15px; font-size: .81rem; }
+.quiz-question { font: 1.45rem Georgia, serif; margin-bottom: 10px; }
+[hidden] { display: none !important; }
+.typing-passage { font: 1.2rem/1.7 Georgia, serif; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: #fffdf7; }
+.typing-passage span { white-space: pre-wrap; }
+.typing-correct { color: #2a6241; background: #e5efdd; }
+.typing-wrong { color: #9e302a; background: #f8ded6; text-decoration: underline; }
+.typing-time { font-variant-numeric: tabular-nums; font-weight: 700; }
+progress { display: block; width: 100%; margin-block: 12px; accent-color: var(--green); }
+.task-list { list-style: none; padding: 0; }
+.task-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding-block: 7px; }
+.task-list label { display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; }
+.task-done span { text-decoration: line-through; color: var(--muted); }
+.qr-preview { display: block; width: min(100%, 285px); height: auto; image-rendering: pixelated; margin-bottom: 12px; }
+.gradient-preview { height: 130px; border: 1px solid var(--line); border-radius: 9px; margin-block: 12px; }
+.card[data-category="Geography"] .card-icon { background: #dcebdc; }

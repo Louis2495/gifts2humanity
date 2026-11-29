@@ -25,3 +25,9 @@ Every track has a direct WAV download on its card. The recordings here were synt
 ## Reuse
 
 The original Gifts2Humanity games, browser tools, printable sheets, and WAV recordings are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Linked works retain their own terms.
+
+## Geography data and QR code
+
+The site serves its geography data locally. See [Map and place data credits](map-data/SOURCES.md) for coverage and licences. To regenerate the projected maps and quiz data, run `npm ci --prefix scripts/maps` followed by `npm run --prefix scripts/maps build`. This is only needed when updating the datasets.
+
+The QR generator uses Kazuhiko Arase’s [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) under its [MIT license](vendor/QR-LICENSE.txt).

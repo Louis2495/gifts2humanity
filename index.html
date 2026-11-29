@@ -11,13 +11,13 @@
 <body>
   <header class="site-header"><div class="wrap header-inner">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✳</span> Gifts2Humanity</a>
-    <nav aria-label="Main"><a href="#collection">Collection</a><a href="#about">About</a></nav>
+    <nav aria-label="Main"><a href="#collection">Collection</a><a href="./about.html">About</a></nav>
   </div></header>
   <main>
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Everything is free.</h1>
-        <p class="hero-terms">No ads.<br>No sign-up.</p>
+        <h1 id="hero-title">Completely free</h1>
+        <p class="hero-terms">No ads<br>No signups</p>
       </div>
       <div class="art" aria-hidden="true">
         <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
@@ -29,22 +29,25 @@
     <section id="collection" class="collection" aria-labelledby="collection-title"><div class="wrap">
       <div class="section-head">
         <h2 id="collection-title">The collection</h2>
-        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search the collection" aria-label="Search the collection"></label>
+        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search this category" aria-label="Search this category"></label>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
       <p class="result-count" id="result-count" role="status"></p>
       <div id="cards" class="grid"></div>
       <noscript><p>Enable JavaScript to browse the collection. <a href="https://louis2495.github.io/anything2png/">Open Anything2PNG</a>.</p></noscript>
     </div></section>
-    <section class="about wrap" id="about" aria-labelledby="about-title">
-      <h2 id="about-title">About the collection</h2>
-      <div><p>Gifts2Humanity is a public catalog of things you can use freely. Some live here and others open on their creators’ sites. Every entry credits its source and identifies its reuse terms. Public-domain book listings refer to U.S. copyright status.</p>
-      <a href="https://github.com/Louis2495/gifts2humanity/issues/new">Suggest something to add ↗</a></div>
-    </section>
   </main>
   <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✳</span> Gifts2Humanity</a><a href="https://github.com/Louis2495/gifts2humanity">Source on GitHub ↗</a></div></footer>
   <dialog id="item-dialog" aria-labelledby="item-title">
-    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <div class="dialog-actions">
+      <button type="button" id="expand-item" class="dialog-expand" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="enter-fullscreen" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+          <path class="exit-fullscreen" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
+        </svg>
+      </button>
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    </div>
     <h2 id="item-title"></h2><div id="item-content"></div>
   </dialog>
 </body>

@@ -6,6 +6,9 @@ import { tools } from './tools.js';
 import { textTools } from './text-tools.js';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
+import { geography } from './geography.js';
+import { speedTools } from './speed-tools.js';
+import { everydayTools } from './everyday-tools.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -13,14 +16,60 @@ const search = document.querySelector('#search');
 const resultCount = document.querySelector('#result-count');
 const dialog = document.querySelector('#item-dialog');
 const content = document.querySelector('#item-content');
-let category = 'All';
+let category = 'Tools';
 let disposeItem;
+const expand = document.querySelector('#expand-item');
+
+function setExpanded(expanded) {
+  dialog.classList.toggle('expanded', expanded);
+  const label = expanded ? 'Exit full screen' : 'Full screen';
+  expand.setAttribute('aria-label', label);
+  expand.title = label;
+}
+
+let ownsFullscreen = false;
+function exitItemFullscreen() {
+  setExpanded(false);
+  if (ownsFullscreen && document.fullscreenElement === document.documentElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  ownsFullscreen = false;
+}
+
+expand.addEventListener('click', async () => {
+  if (dialog.classList.contains('expanded')) {
+    exitItemFullscreen();
+    return;
+  }
+  setExpanded(true);
+  if (!document.fullscreenEnabled || document.fullscreenElement) return;
+  try {
+    await document.documentElement.requestFullscreen();
+    ownsFullscreen = true;
+    if (!dialog.open || !dialog.classList.contains('expanded')) exitItemFullscreen();
+  } catch {
+    // Fill the browser window if native fullscreen is unavailable.
+  }
+});
+
+dialog.addEventListener('cancel', event => {
+  if (!dialog.classList.contains('expanded')) return;
+  event.preventDefault();
+  exitItemFullscreen();
+});
+
+document.addEventListener('fullscreenchange', () => {
+  if (ownsFullscreen && !document.fullscreenElement) {
+    ownsFullscreen = false;
+    setExpanded(false);
+  }
+});
 
 function render() {
   const words = search.value.toLowerCase().trim().split(/\s+/);
   const matches = items.filter(item => {
     const haystack = [item.title, item.description, item.category, item.credit, item.keywords].join(' ').toLowerCase();
-    return (category === 'All' || item.category === category) && words.every(word => haystack.includes(word));
+    return (item.category === category) && words.every(word => haystack.includes(word));
   });
   resultCount.textContent = matches.length
     ? `${matches.length} ${matches.length === 1 ? 'item' : 'items'}`
@@ -48,6 +97,7 @@ function card(item) {
       content.replaceChildren(element('p', item.description));
       disposeItem?.();
       disposeItem = localItems[item.local](content, item);
+      dialog.classList.toggle('map-dialog', Boolean(item.wide));
       dialog.showModal();
     });
   }
@@ -180,13 +230,14 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { counter, ticTacToe, lights, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools };
+const localItems = { counter, ticTacToe, lights, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
+  exitItemFullscreen();
   disposeItem?.();
   disposeItem = undefined;
   content.replaceChildren();
 });
-for (const name of ['All', ...Object.keys(categories)]) {
+for (const name of Object.keys(categories)) {
   const button = element('button', name, 'filter');
   button.type = 'button';
   button.addEventListener('click', () => {
