@@ -5,7 +5,7 @@ const pageSize = 24;
 const readers = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 let editionRequest;
 function getEditions() {
-  editionRequest ??= fetch(new URL('./assets/bible-editions.json', import.meta.url)).then(response => {
+  editionRequest ??= fetch(new URL('./assets/bible-editions.json?v=niv', import.meta.url)).then(response => {
     if (!response.ok) throw new Error('Edition index unavailable');
     return response.json();
   }).catch(error => {

@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=83425cc36f3d';
+import { categories, items } from './catalog.js?v=4e5fa102be96';
 
 import { element } from './ui.js';
 import { games } from './games.js';
@@ -11,7 +11,7 @@ import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
 import { listTool } from './list-tool.js';
-import { bibleLibrary } from './bible.js';
+import { bibleLibrary } from './bible.js?v=a8db3d534c45';
 import { newPrintables } from './printables.js';
 import { tabletopTools } from './tabletop-tools.js';
 import { arcadeGames } from './arcade-games.js';
@@ -74,7 +74,7 @@ document.addEventListener('fullscreenchange', () => {
 function render() {
   const words = search.value.toLowerCase().trim().split(/\s+/);
   const matches = items.filter(item => {
-    const haystack = [item.title, item.description, item.category, item.credit, item.keywords].join(' ').toLowerCase();
+    const haystack = [item.title, item.description, item.category, item.credit, item.composer, item.keywords].join(' ').toLowerCase();
     return (item.category === category) && words.every(word => haystack.includes(word));
   });
   resultCount.textContent = matches.length
@@ -126,12 +126,13 @@ function card(item) {
       dialog.showModal();
     });
   }
+  if (item.composer) action.append(element('span', item.composer, 'card-author'));
   article.append(action);
   if (item.category === 'Music') {
     const download = musicDownload(item, 'card-download');
+    download.title = download.textContent;
+    download.setAttribute('aria-label', `${download.textContent} — ${item.title}`);
     download.textContent = '↓';
-    download.setAttribute('aria-label', `Download WAV — ${item.title}`);
-    download.title = 'Download WAV';
     article.append(download);
   }
   return article;
@@ -143,13 +144,20 @@ function music(content, item) {
   audio.loop = Boolean(item.loop);
   audio.src = './music/' + item.file;
   content.append(audio, musicDownload(item, 'button'));
+  if (item.score) {
+    const score = element('a', 'Public-domain score ↗', 'button');
+    score.href = item.score;
+    content.append(score);
+  }
   return () => audio.pause();
 }
 
 function musicDownload(item, className) {
-  const link = element('a', 'Download WAV', className);
+  const fileName = item.file.split('/').at(-1);
+  const format = fileName.split('.').at(-1).toUpperCase();
+  const link = element('a', 'Download ' + format, className);
   link.href = './music/' + item.file;
-  link.download = item.file;
+  link.download = fileName;
   return link;
 }
 

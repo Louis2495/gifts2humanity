@@ -20,7 +20,7 @@ Anything2PNG’s static browser edition is served from `apps/anything2png/` with
 
 ## Music
 
-Every track has a direct WAV download on its card. The recordings here were synthesized for this project from original note sequences, without third-party samples, voice tags, or inserted watermarks. Before adding a track, verify its source and reuse terms and check the full audio for watermarks.
+Every track has a direct download on its card. The original loops are WAVs. The [classical recordings](music/classical/SOURCES.md) are MP3s synthesized from public-domain scores. All tracks are free of third-party samples, voice tags, and inserted watermarks. Before adding a track, verify its source and reuse terms and check the full audio for watermarks.
 
 ## Reuse
 
@@ -36,4 +36,4 @@ Keep personal GitHub profiles, repository links, and account-specific hosting UR
 
 ## Bible edition index
 
-The Bible Library links to publisher-hosted readers. The edition metadata comes from the [eBible.org catalog snapshot](https://github.com/BibleNLP/ebible/blob/2bde52b4c2cfd7056cf4ed07c48969647df79744/metadata/translations.csv), reduced to language, title, reader URL, book counts and public-domain status. The site does not redistribute translation text. The publisher lists applicable rights on each edition’s site.
+The Bible Library links to publisher-hosted readers. The edition metadata comes from the [eBible.org catalog snapshot](https://github.com/BibleNLP/ebible/blob/2bde52b4c2cfd7056cf4ed07c48969647df79744/metadata/translations.csv), reduced to language, title, reader URL, book counts and public-domain status. The New International Version (NIV) entry links directly to Biblica’s reader. The site shares edition links and metadata. Edition sites list applicable rights.
