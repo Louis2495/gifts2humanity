@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js';
+import { categories, items } from './catalog.js?v=83425cc36f3d';
 
 import { element } from './ui.js';
 import { games } from './games.js';
@@ -11,6 +11,10 @@ import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
 import { listTool } from './list-tool.js';
+import { bibleLibrary } from './bible.js';
+import { newPrintables } from './printables.js';
+import { tabletopTools } from './tabletop-tools.js';
+import { arcadeGames } from './arcade-games.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -86,13 +90,21 @@ function render() {
 function card(item) {
   const article = element('article', '', 'card');
   article.dataset.category = item.category;
-  const icon = element('span', categories[item.category], 'card-icon');
+  if (item.art) article.dataset.art = item.art;
+  const icon = element('span', item.icon || categories[item.category], 'card-icon');
   icon.setAttribute('aria-hidden', 'true');
   const title = element('span', item.title, 'card-title');
   const arrow = element('span', '→', 'card-arrow');
   arrow.setAttribute('aria-hidden', 'true');
   const action = element(item.url ? 'a' : 'button', '', 'card-hit');
-  action.append(icon, title, arrow);
+  if (item.category === 'Games') {
+    const cover = element('span', '', 'game-cover');
+    cover.setAttribute('aria-hidden', 'true');
+    cover.append(icon);
+    action.append(cover, title, arrow);
+  } else {
+    action.append(icon, title, arrow);
+  }
   if (item.url) {
     action.href = item.url;
     if (item.category === 'Books') {
@@ -141,7 +153,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { encodingTool, listTool, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { encodingTool, listTool, music, bibleLibrary, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();

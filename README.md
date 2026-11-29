@@ -33,3 +33,7 @@ The site serves its geography data locally. See [Map and place data credits](map
 The QR generator uses Kazuhiko Arase’s [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) under its [MIT license](vendor/QR-LICENSE.txt).
 
 Keep personal GitHub profiles, repository links, and account-specific hosting URLs out of the visitor-facing site.
+
+## Bible edition index
+
+The Bible Library links to publisher-hosted readers. The edition metadata comes from the [eBible.org catalog snapshot](https://github.com/BibleNLP/ebible/blob/2bde52b4c2cfd7056cf4ed07c48969647df79744/metadata/translations.csv), reduced to language, title, reader URL, book counts and public-domain status. The site does not redistribute translation text. The publisher lists applicable rights on each edition’s site.
