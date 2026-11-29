@@ -1,9 +1,9 @@
-import { categories, items } from './catalog.js?v=416f1430ee47';
+import { categories, items } from './catalog.js?v=83d72625c2b4';
 
 import { element } from './ui.js';
 import { games } from './games.js';
 import { tools } from './tools.js';
-import { textTools } from './text-tools.js';
+import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
 import { geography } from './geography.js';
@@ -18,6 +18,10 @@ import { arcadeGames } from './arcade-games.js?v=8db6fa814f08';
 import { droneRift } from './rift-game.js';
 import { pokerGrid } from './card-game.js';
 import { icegateRally } from './rally-game.js';
+import { worldClock } from './world-clock.js';
+import { projectPlanner } from './project-planner.js';
+import { dataWorkbench } from './data-workbench.js';
+import { connectFour } from './connect-four.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -163,7 +167,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, worldClock, projectPlanner, dataWorkbench, connectFour, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();
