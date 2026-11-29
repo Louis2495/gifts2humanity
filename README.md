@@ -37,3 +37,5 @@ Keep personal GitHub profiles, repository links, and account-specific hosting UR
 ## Bible edition index
 
 The Bible Library links to publisher-hosted readers. The edition metadata comes from the [eBible.org catalog snapshot](https://github.com/BibleNLP/ebible/blob/2bde52b4c2cfd7056cf4ed07c48969647df79744/metadata/translations.csv), reduced to language, title, reader URL, book counts and public-domain status. The New International Version (NIV) entry links directly to Biblica’s reader. The site shares edition links and metadata. Edition sites list applicable rights.
+
+Catalog illustrations are original generated artwork served as local WebP covers. Each item has its own cover file in `assets/covers/`.

@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=4e5fa102be96';
+import { categories, items } from './catalog.js?v=416f1430ee47';
 
 import { element } from './ui.js';
 import { games } from './games.js';
@@ -14,7 +14,10 @@ import { listTool } from './list-tool.js';
 import { bibleLibrary } from './bible.js?v=a8db3d534c45';
 import { newPrintables } from './printables.js';
 import { tabletopTools } from './tabletop-tools.js';
-import { arcadeGames } from './arcade-games.js';
+import { arcadeGames } from './arcade-games.js?v=8db6fa814f08';
+import { droneRift } from './rift-game.js';
+import { pokerGrid } from './card-game.js';
+import { icegateRally } from './rally-game.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -87,29 +90,28 @@ function render() {
   }
 }
 
-function card(item) {
+function card(item, index) {
   const article = element('article', '', 'card');
   article.dataset.category = item.category;
-  if (item.art) article.dataset.art = item.art;
-  const icon = element('span', item.icon || categories[item.category], 'card-icon');
-  icon.setAttribute('aria-hidden', 'true');
+  const art = element('img', '', 'card-picture');
+  art.src = './assets/covers/' + item.cover + '.webp';
+  art.alt = '';
+  art.width = 456;
+  art.height = 256;
+  art.loading = index < 3 ? 'eager' : 'lazy';
+  art.decoding = 'async';
   const title = element('span', item.title, 'card-title');
   const arrow = element('span', '→', 'card-arrow');
   arrow.setAttribute('aria-hidden', 'true');
   const action = element(item.url ? 'a' : 'button', '', 'card-hit');
-  if (item.category === 'Games') {
-    const cover = element('span', '', 'game-cover');
-    cover.setAttribute('aria-hidden', 'true');
-    cover.append(icon);
-    action.append(cover, title, arrow);
-  } else {
-    action.append(icon, title, arrow);
-  }
+  const label = element('span', '', 'card-label');
+  label.append(title, arrow);
+  action.append(art, label);
   if (item.url) {
     action.href = item.url;
     if (item.category === 'Books') {
       const author = element('span', item.credit.split(' · ')[0], 'card-author');
-      action.append(author);
+      label.append(author);
     }
   } else {
     action.type = 'button';
@@ -126,7 +128,7 @@ function card(item) {
       dialog.showModal();
     });
   }
-  if (item.composer) action.append(element('span', item.composer, 'card-author'));
+  if (item.composer) label.append(element('span', item.composer, 'card-author'));
   article.append(action);
   if (item.category === 'Music') {
     const download = musicDownload(item, 'card-download');
@@ -161,7 +163,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { encodingTool, listTool, music, bibleLibrary, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();

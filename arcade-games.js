@@ -204,7 +204,7 @@ const steps = [
   { name: 'Left', key: 'ArrowLeft', glyph: '←', x: -1, y: 0, wall: 8, reverse: 2 },
 ];
 
-function createMaze(size) {
+export function createMaze(size) {
   const board = Array(size * size).fill(15);
   const seen = new Set([0]);
   const route = [0];
@@ -225,6 +225,54 @@ function createMaze(size) {
     seen.add(next);
     route.push(next);
   }
+  // Remove every bridge so a closed corridor can never force a single route.
+  const walls = [];
+  for (let i = 0; i < board.length; i++) {
+    if (i % size < size - 1) walls.push([i, i + 1, steps[1]]);
+    if (i + size < board.length) walls.push([i, i + size, steps[2]]);
+  }
+  function openWall([a, b, step]) {
+    board[a] &= ~step.wall;
+    board[b] &= ~step.reverse;
+  }
+  function bridges() {
+    const entered = Array(board.length).fill(-1);
+    const last = Array(board.length).fill(-1);
+    const low = Array(board.length).fill(-1);
+    const cuts = [];
+    let time = 0;
+    function visit(current, parent) {
+      entered[current] = low[current] = time++;
+      for (const step of steps) {
+        if (board[current] & step.wall) continue;
+        const next = current + step.x + size * step.y;
+        if (next === parent) continue;
+        if (entered[next] !== -1) low[current] = Math.min(low[current], entered[next]);
+        else {
+          visit(next, current);
+          low[current] = Math.min(low[current], low[next]);
+          if (low[next] > entered[current]) cuts.push(next);
+        }
+      }
+      last[current] = time;
+    }
+    visit(0, -1);
+    return cuts.map(child => [entered[child], last[child], entered]);
+  }
+  for (;;) {
+    const [bridge] = bridges();
+    if (!bridge) break;
+    const [from, to, entered] = bridge;
+    const inside = cell => entered[cell] >= from && entered[cell] < to;
+    const alternatives = walls.filter(([a, b, step]) => (board[a] & step.wall) && inside(a) !== inside(b));
+    openWall(alternatives[Math.floor(Math.random() * alternatives.length)]);
+  }
+  const junctions = () => board.filter(wallMask => [1, 2, 4, 8].filter(bit => wallMask & bit).length <= 1).length;
+  for (const wall of shuffle(walls.filter(([a, , step]) => board[a] & step.wall))) {
+    if (junctions() >= Math.ceil(board.length * .32)) break;
+    if (wall.slice(0, 2).every(cell => [1, 2, 4, 8].filter(bit => board[cell] & bit).length < 2)) continue;
+    openWall(wall);
+  }
   return board;
 }
 
@@ -236,11 +284,18 @@ function gemLabyrinth(content) {
   const ctx = canvas.getContext('2d');
   const controls = element('div', '', 'control-row arcade-controls');
   const status = statusLine();
-  let level = 1, board, gems, size, player, moves, completed;
+  let level = 1, board, gems, visited, size, player, moves, completed;
   function setup() {
     size = 7 + 2 * level;
     board = createMaze(size);
-    gems = new Set(shuffle(Array.from({ length: board.length - 2 }, (_, i) => i + 1)).slice(0, 3));
+    const regions = [[], [], [], []];
+    for (let i = 1; i < board.length - 1; i++) {
+      const east = i % size >= Math.floor(size / 2);
+      const south = Math.floor(i / size) >= Math.floor(size / 2);
+      regions[Number(east) + 2 * Number(south)].push(i);
+    }
+    gems = new Set(shuffle(regions).slice(0, 3).map(region => region[Math.floor(Math.random() * region.length)]));
+    visited = new Set([0]);
     player = moves = 0;
     completed = false;
     next.disabled = true;
@@ -259,6 +314,10 @@ function gemLabyrinth(content) {
     board.forEach((walls, i) => {
       const x = gap + (i % size) * cell;
       const y = gap + Math.floor(i / size) * cell;
+      if (visited.has(i)) {
+        ctx.fillStyle = '#29304d';
+        ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
+      }
       if (gems.has(i)) {
         ctx.fillStyle = '#ffbd86';
         ctx.beginPath();
@@ -291,6 +350,7 @@ function gemLabyrinth(content) {
     if (completed || (board[player] & step.wall)) return;
     player += step.x + size * step.y;
     moves++;
+    visited.add(player);
     gems.delete(player);
     completed = player === board.length - 1 && !gems.size;
     next.disabled = !completed;
