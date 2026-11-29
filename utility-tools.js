@@ -1,5 +1,5 @@
 import { element, statusLine } from './ui.js';
-import { downloadFile, field, numberInput, outputBox, select, textBox, toolForm } from './tool-ui.js';
+import { downloadFile, field, numberInput, outputBox, select, toolForm } from './tool-ui.js';
 
 function randomIndex(size) {
   const range = 2 ** 32;
@@ -31,16 +31,6 @@ function passwordGenerator(content) {
     show(password, 'Generated on this device.');
   });
   const show = outputBox(content, 'Generated password', 2);
-}
-
-function randomPicker(content) {
-  const input = textBox(6, 'One choice per line');
-  toolForm(content, [field('Choices', input)], 'Pick a choice', () => {
-    const choices = [...new Set(input.value.split('\n').map(line => line.trim()).filter(Boolean))];
-    if (!choices.length) return show('', 'Enter at least one choice.');
-    show(choices[randomIndex(choices.length)], `Picked from ${choices.length} unique ${choices.length === 1 ? 'choice' : 'choices'}.`);
-  });
-  const show = outputBox(content, 'Picked choice', 2);
 }
 
 function urlBuilder(content) {
@@ -213,4 +203,4 @@ function audioTrimmer(content) {
   return () => { job++; };
 }
 
-export const utilityTools = { passwordGenerator, randomPicker, urlBuilder, fileChecksum, colorConverter, audioTrimmer };
+export const utilityTools = { passwordGenerator, urlBuilder, fileChecksum, colorConverter, audioTrimmer };

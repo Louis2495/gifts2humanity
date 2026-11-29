@@ -1,2 +1,3 @@
 map-data/*.json linguist-generated=true -diff
 assets/speed-sample.bin binary
+apps/anything2png/public/vendor/** linguist-vendored=true -diff

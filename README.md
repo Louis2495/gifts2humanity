@@ -16,7 +16,7 @@ Prefer entries that make a common task easier when other options require subscri
 
 Edit `catalog.js`. Check that the specific linked resource can be used without payment, signups, ads, or service quotas. Include the creator and a source link. If redistribution is permitted, record the license and any attribution requirements before copying files. For public-domain books, link to the source edition and identify the jurisdiction. External providers may change their terms or availability.
 
-Anything2PNG is linked to its creator-hosted GitHub Pages edition. The decoder available with its optional local server is separate from that edition. Project Gutenberg book entries link to their source listings. Some Gutenberg editions include separate usage terms for the Project Gutenberg name or license.
+Anything2PNG’s static browser edition is served from `apps/anything2png/` with its third-party notices. The copy is based on upstream revision `c1c0527` and decodes files inside the browser. Project Gutenberg book entries link to their source listings. Some Gutenberg editions include separate usage terms for the Project Gutenberg name or license.
 
 ## Music
 
@@ -31,3 +31,5 @@ The original Gifts2Humanity games, browser tools, printable sheets, and WAV reco
 The site serves its geography data locally. See [Map and place data credits](map-data/SOURCES.md) for coverage and licences. To regenerate the projected maps and quiz data, run `npm ci --prefix scripts/maps` followed by `npm run --prefix scripts/maps build`. This is only needed when updating the datasets.
 
 The QR generator uses Kazuhiko Arase’s [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) under its [MIT license](vendor/QR-LICENSE.txt).
+
+Keep personal GitHub profiles, repository links, and account-specific hosting URLs out of the visitor-facing site.

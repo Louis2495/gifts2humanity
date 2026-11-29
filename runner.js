@@ -38,6 +38,19 @@ export function skyCourier(content) {
   const right = button('Right →', () => steer(1));
   controls.append(left, startButton, right);
   content.append(canvas, controls, status);
+  let swipe;
+  canvas.addEventListener('pointerdown', event => {
+    if (state !== 'running' || event.pointerType === 'mouse') return;
+    swipe = { id: event.pointerId, x: event.clientX };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (swipe?.id !== event.pointerId) return;
+    const distance = event.clientX - swipe.x;
+    swipe = undefined;
+    if (Math.abs(distance) > 28) steer(Math.sign(distance));
+  });
+  canvas.addEventListener('lostpointercapture', () => { swipe = undefined; });
 
   function steer(direction) {
     if (state === 'running') lane = Math.max(-1, Math.min(1, lane + direction));
@@ -179,7 +192,7 @@ export function skyCourier(content) {
     if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(event.key)) {
       if (state !== 'running') return;
       event.preventDefault();
-      steer(['ArrowLeft', 'a'].includes(event.key) ? -1 : 1);
+      if (!event.repeat) steer(['ArrowLeft', 'a'].includes(event.key) ? -1 : 1);
     } else if (event.key.toLowerCase() === 'p') {
       if (state === 'running') pause();
       else if (state === 'paused') resume();

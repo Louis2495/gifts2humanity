@@ -9,6 +9,8 @@ import { utilityTools } from './utility-tools.js';
 import { geography } from './geography.js';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
+import { encodingTool } from './encoding-tool.js';
+import { listTool } from './list-tool.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -113,107 +115,6 @@ function card(item) {
   return article;
 }
 
-function counter(content) {
-  const input = element('textarea');
-  input.rows = 7;
-  input.setAttribute('aria-label', 'Text to count');
-  const output = element('p');
-  output.setAttribute('role', 'status');
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
-  function update() {
-    const value = input.value;
-    const words = [...segmenter.segment(value)].filter(segment => segment.isWordLike).length;
-    output.textContent = `${words} words · ${[...value].length} characters · ${value ? value.split('\n').length : 0} lines`;
-  }
-  input.addEventListener('input', update);
-  content.append(input, output);
-  update();
-}
-
-function game(content, size, resetLabel, play, reset) {
-  const board = element('div', '', 'board');
-  board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-  const status = element('p');
-  status.setAttribute('role', 'status');
-  const cells = Array.from({ length: size ** 2 }, (_, index) => {
-    const button = element('button', '', 'cell');
-    button.type = 'button';
-    button.addEventListener('click', () => play(index, cells, status));
-    return button;
-  });
-  board.append(...cells);
-  const restart = element('button', resetLabel, 'button');
-  restart.type = 'button';
-  restart.addEventListener('click', () => reset(cells, status));
-  content.append(board, status, restart);
-  reset(cells, status);
-}
-
-function ticTacToe(content) {
-  const lines = [[0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6]];
-  let marks;
-  let current;
-  function draw(cells) {
-    const done = lines.some(line => line.every(cell => marks[cell] === current));
-    cells.forEach((cell, index) => {
-      cell.textContent = marks[index];
-      cell.disabled = done || Boolean(marks[index]);
-      cell.setAttribute('aria-label', `Square ${index + 1}, ${marks[index] || 'empty'}`);
-    });
-    return done;
-  }
-  game(content, 3, 'Play again', (index, cells, status) => {
-    marks[index] = current;
-    if (draw(cells)) {
-      status.textContent = `${current} wins!`;
-    } else if (marks.every(Boolean)) {
-      status.textContent = 'Draw.';
-    } else {
-      current = current === 'X' ? 'O' : 'X';
-      status.textContent = `${current} to move.`;
-    }
-  }, (cells, status) => {
-    marks = Array(9).fill('');
-    current = 'X';
-    draw(cells);
-    status.textContent = 'X to move.';
-  });
-}
-
-function lights(content) {
-  let lit;
-  let moves;
-  function toggle(index) {
-    const row = Math.floor(index / 4);
-    const col = index % 4;
-    for (const [r, c] of [[row, col], [row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]]) {
-      if (r >= 0 && r < 4 && c >= 0 && c < 4) lit[r * 4 + c] = !lit[r * 4 + c];
-    }
-  }
-  function draw(cells, status) {
-    const solved = !lit.includes(true);
-    cells.forEach((cell, index) => {
-      cell.textContent = lit[index] ? '●' : '○';
-      cell.disabled = solved;
-      cell.setAttribute('aria-pressed', String(lit[index]));
-      cell.setAttribute('aria-label', `Light ${index + 1}`);
-    });
-    status.textContent = solved ? `Solved in ${moves} moves!` : `Moves: ${moves}`;
-  }
-  game(content, 4, 'New puzzle', (index, cells, status) => {
-    toggle(index);
-    moves++;
-    draw(cells, status);
-  }, (cells, status) => {
-    lit = Array(16).fill(false);
-    while (!lit.includes(true)) {
-      for (let count = 0; count < 8; count++) toggle(Math.floor(Math.random() * lit.length));
-    }
-    moves = 0;
-    draw(cells, status);
-  });
-}
-
 function music(content, item) {
   const audio = element('audio');
   audio.controls = true;
@@ -230,7 +131,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { counter, ticTacToe, lights, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { encodingTool, listTool, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();

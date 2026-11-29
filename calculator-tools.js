@@ -147,4 +147,19 @@ function percentage(content) {
   const show = outputBox(content, 'Result', 2);
 }
 
-export const calculatorTools = { units, daysBetween, shiftDate, splitBill, timestamp, percentage };
+function dateCalculator(content) {
+  const mode = select({ difference: 'Count days between dates', shift: 'Add or subtract days' });
+  const difference = element('section');
+  const shifted = element('section');
+  content.append(field('Operation', mode), difference, shifted);
+  daysBetween(difference);
+  shiftDate(shifted);
+  function update() {
+    difference.hidden = mode.value !== 'difference';
+    shifted.hidden = !difference.hidden;
+  }
+  mode.addEventListener('change', update);
+  update();
+}
+
+export const calculatorTools = { units, dateCalculator, splitBill, timestamp, percentage };

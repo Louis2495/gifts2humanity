@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <link rel="icon" href="./public/logo.svg" type="image/svg+xml">
+  <meta name="description" content="Convert images to PNG and trace clean cutouts with live edge snapping.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Anything2PNG">
+  <meta property="og:title" content="Anything2PNG — Convert &amp; cut out">
+  <meta property="og:description" content="Convert images to PNG and trace clean cutouts with live edge snapping.">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anything2PNG logo and wordmark on a dark green background">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Anything2PNG — Image editor</title>
+  <link rel="stylesheet" href="./public/style.css?v=markup-cursor">
+  <script type="module" src="./public/app.js?v=markup-cursor"></script>
+</head>
+<body class="editor-page">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="toolkit-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="logo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="keep-icon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M8 12l3 3 5-6"/></symbol>
+    <symbol id="remove-icon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M9 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="m9 14-5-5 5-5M4 9h11a5 5 0 1 1 0 10h-3"/></symbol>
+    <symbol id="redo-icon" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5m5 5H9a5 5 0 1 0 0 10h3"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7m-2-7V5m0 6h6"/></symbol>
+    <symbol id="draw-icon" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4L8 20H4zm10-10 4 4M4 20h16"/></symbol>
+    <symbol id="canvas-icon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m8-6v6m-3-3h6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2c1.4 6.4 3.6 8.6 10 10-6.4 1.4-8.6 3.6-10 10-1.4-6.4-3.6-8.6-10-10 6.4-1.4 8.6-3.6 10-10Z"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./"><img class="brand-icon" src="./public/logo.svg" width="36" height="36" alt="">anything<span>2png</span></a>
+      <div class="header-actions"><a class="button nav-link" href="./tools.html"><svg><use href="#toolkit-icon"/></svg>All tools</a><button id="open" class="button primary"><svg><use href="#upload"/></svg> Open image</button></div>
+      <input id="file" type="file" accept="image/*,.heic,.heif,.tif,.tiff,.psd,.tga,.jxl,.jp2,.qoi,.dds,.exr,.jng,.miff,.pcx,.sgi,.pnm" hidden>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Convert &amp; cut out.</h1>
+      <p>Cut out, mark up, and resize images. Export in your format.</p>
+    </div>
+    <div class="workspace">
+      <section class="editor card" aria-label="Image canvas">
+        <div class="editor-top">
+          <div class="filename"><svg><use href="#logo"/></svg><span id="name">Sample image</span></div>
+          <div class="segmented" aria-label="Canvas view">
+            <button id="edit" aria-pressed="true">Edit</button>
+            <button id="preview" aria-pressed="false">Preview</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div id="frame" class="frame" hidden>
+            <canvas id="canvas" tabindex="0" aria-label="Image editing canvas"></canvas>
+          </div>
+          <span id="markup-cursor" class="markup-cursor" aria-hidden="true" hidden></span>
+          <p id="placeholder">Drop an image here or choose Open image.</p>
+          <div class="drop-message">Drop your image here</div>
+        </div>
+        <div class="editor-bottom">
+          <span id="dimensions">—</span>
+          <span id="status" role="status">Loading sample…</span>
+        </div>
+      </section>
+      <aside class="controls">
+        <section class="card panel">
+          <div class="editor-modes segmented" aria-label="Editing tools">
+            <button data-editor-mode="cutout" aria-pressed="true"><svg><use href="#keep-icon"/></svg> Cutout</button>
+            <button data-editor-mode="markup" aria-pressed="false"><svg><use href="#draw-icon"/></svg> Markup</button>
+            <button data-editor-mode="canvas" aria-pressed="false"><svg><use href="#canvas-icon"/></svg> Canvas</button>
+          </div>
+          <div id="cutout-options">
+            <div class="tool-list">
+              <button class="tool" id="keep" aria-pressed="true"><span class="tool-icon"><svg><use href="#keep-icon"/></svg></span><span><strong>Keep region</strong><small>Preserve the area inside</small></span></button>
+              <button class="tool" id="remove" aria-pressed="false"><span class="tool-icon"><svg><use href="#remove-icon"/></svg></span><span><strong>Remove region</strong><small>Make the area inside transparent</small></span></button>
+            </div>
+            <div class="cutout-actions">
+              <label class="snap"><svg><use href="#spark"/></svg><span><strong>Edge snapping</strong><small>Follow edges as you draw</small></span><input id="snap" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+              <button id="adjust-outline" class="button quiet" type="button" aria-pressed="false" disabled>Adjust outline</button>
+            </div>
+          </div>
+          <div id="markup-options" class="edit-options" hidden>
+            <div class="markup-tools">
+              <select id="markup-tool" aria-label="Markup tool">
+                <option value="brush">Brush</option><option value="eraser">Eraser</option><option value="line">Line</option><option value="arrow">Arrow</option>
+                <option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="text">Text</option>
+              </select>
+              <button id="clear-markup" class="button quiet" type="button" disabled>Clear markup</button>
+            </div>
+            <div class="option-row">
+              <label>Color <input id="mark-color" type="color" value="#ed554e"></label>
+              <label><span id="size-label">Width</span> <input id="mark-size" type="number" min="1" max="500" value="6" required></label>
+              <label>Opacity <input id="mark-opacity" type="range" min="10" max="100" value="100"></label>
+            </div>
+            <label id="mark-fill-option" hidden><input id="mark-fill" type="checkbox"> Solid fill</label>
+            <div id="text-options" class="option-row" hidden>
+              <input id="mark-text" type="text" placeholder="Text to place" aria-label="Text to place" maxlength="240">
+              <select id="mark-font" aria-label="Font"><option value="sans-serif">Sans</option><option value="serif">Serif</option><option value="monospace">Mono</option></select>
+            </div>
+          </div>
+          <div id="canvas-options" class="edit-options canvas-options" hidden>
+            <button id="expand-image" class="button quiet" type="button"><svg><use href="#canvas-icon"/></svg> Extend</button>
+            <button id="crop-image" class="button quiet" type="button" aria-pressed="false">Crop</button>
+            <button id="resize-image" class="button quiet" type="button">Resize</button>
+            <button id="rotate-image" class="button quiet" type="button">Rotate ↻</button>
+            <button id="flip-horizontal" class="button quiet" type="button">Flip ↔</button>
+            <button id="flip-vertical" class="button quiet" type="button">Flip ↕</button>
+            <button id="adjust-image" class="button quiet" type="button">Adjust</button>
+          </div>
+          <div class="history">
+            <button id="undo" class="button quiet" aria-keyshortcuts="Control+Z" disabled><svg><use href="#undo-icon"/></svg> Undo <kbd>Ctrl+Z</kbd></button>
+            <button id="redo" class="button quiet" aria-keyshortcuts="Control+Y" disabled><svg><use href="#redo-icon"/></svg> Redo <kbd>Ctrl+Y</kbd></button>
+            <button id="reset" class="button quiet" disabled><svg><use href="#reset-icon"/></svg> Reset</button>
+          </div>
+        </section>
+        <section class="card panel export">
+          <h2>Export image</h2>
+          <label for="format">File format</label>
+          <select id="format" aria-label="File format"><option value="png">PNG · Transparent</option><option value="jpeg">JPEG · White background</option><option value="webp">WebP · Transparent</option></select>
+          <button id="download-button" class="button primary" disabled><svg><use href="#download"/></svg><span>Download PNG</span></button>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="canvas-dialog" class="canvas-dialog" aria-labelledby="canvas-dialog-title">
+    <form id="canvas-form">
+      <h2 id="canvas-dialog-title"></h2>
+      <div id="canvas-fields"></div>
+      <p id="canvas-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="cancel-canvas" class="button quiet" type="button">Cancel</button>
+        <button class="button primary" type="submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

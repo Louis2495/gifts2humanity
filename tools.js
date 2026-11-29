@@ -86,21 +86,6 @@ function contrastChecker(content) {
   update();
 }
 
-function cleanList(content) {
-  const input = element('textarea');
-  input.rows = 9;
-  const sort = element('input');
-  sort.type = 'checkbox';
-  const status = statusLine();
-  content.append(field('One item per line', input), field('Sort alphabetically', sort), button('Clean list', () => {
-    const lines = input.value.split(/\r?\n/);
-    const kept = [...new Set(lines.map(line => line.trim()).filter(Boolean))];
-    if (sort.checked) kept.sort((a, b) => a.localeCompare(b));
-    input.value = kept.join('\n');
-    status.textContent = `${kept.length} kept · ${lines.filter(line => line.trim()).length - kept.length} duplicates removed`;
-  }, 'button primary'), status);
-}
-
 function imageResizer(content) {
   const picker = element('input');
   picker.type = 'file';
@@ -202,4 +187,4 @@ function printable(content, item) {
   content.append(button('Print or save as PDF', () => window.print(), 'button primary'), paper);
 }
 
-export const tools = { jsonWorkbench, contrastChecker, cleanList, imageResizer, weeklyPlan: printable, dotPaper: printable };
+export const tools = { jsonWorkbench, contrastChecker, imageResizer, weeklyPlan: printable, dotPaper: printable };

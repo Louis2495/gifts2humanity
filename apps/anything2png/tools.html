@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <link rel="icon" href="./public/logo.svg" type="image/svg+xml">
+  <meta name="description" content="Convert images, edit PDFs, and work with video, audio, and documents.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Anything2PNG">
+  <meta property="og:title" content="Anything2PNG — File toolkit">
+  <meta property="og:description" content="Convert images, edit PDFs, and work with video, audio, and documents.">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anything2PNG logo and wordmark on a dark green background">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>File toolkit — Anything2PNG</title>
+  <link rel="stylesheet" href="./public/style.css?v=live-snap">
+  <link rel="stylesheet" href="./public/toolkit.css?v=grouped-converters">
+  <script type="module" src="./public/toolkit.js?v=grouped-converters"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./"><img class="brand-icon" src="./public/logo.svg" width="36" height="36" alt="">anything<span>2png</span></a>
+      <a class="button nav-link" href="./"><span data-icon="image"></span> Editor</a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>File toolkit.</h1>
+      <p>Convert, organize, and edit files in your browser.</p>
+    </div>
+    <div class="tools-toolbar">
+      <nav id="categories" aria-label="File categories"></nav>
+      <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="Find a tool" placeholder="Find a tool"></label>
+    </div>
+    <section id="tool-grid" aria-label="Tools"></section>
+  </main>
+  <dialog id="tool-dialog" aria-labelledby="tool-title">
+    <form id="tool-form">
+      <header class="dialog-header"><span id="tool-icon" class="category-icon"></span><h2 id="tool-title"></h2><button type="button" id="close-tool" class="button quiet icon-button" aria-label="Close" data-icon="close"></button></header>
+      <label id="pdf-action-label" class="option" hidden>PDF action <select id="pdf-action"><option value="" disabled>Choose an action</option></select></label>
+      <p id="tool-hint" class="hint" hidden></p>
+      <label class="drop-zone" id="tool-drop" for="tool-files">
+        <span data-icon="upload"></span><strong>Choose files</strong><small>or drop them here</small>
+      </label>
+      <input id="tool-files" type="file" class="visually-hidden">
+      <ol id="file-list"></ol>
+      <button id="edit-selected-image" class="button nav-link" type="button" hidden><span data-icon="edit"></span> Edit image</button>
+      <div id="tool-options"></div>
+      <div id="tool-result" aria-live="polite"></div>
+      <div class="dialog-actions">
+        <a id="download-result" class="button primary" hidden><span data-icon="download"></span> Download</a>
+        <button id="run-tool" class="button primary" type="submit"><span data-icon="play"></span> Run</button>
+      </div>
+      <p id="tool-status" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>
