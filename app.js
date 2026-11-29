@@ -74,11 +74,12 @@ function render() {
     return (item.category === category) && words.every(word => haystack.includes(word));
   });
   resultCount.textContent = matches.length
-    ? `${matches.length} ${matches.length === 1 ? 'item' : 'items'}`
-    : 'No items match. Try another search or category.';
+    ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
+    : 'No results. Try another search.';
+  resultCount.classList.toggle('visually-hidden', matches.length > 0);
   cards.replaceChildren(...matches.map(card));
   for (const button of filters.children) {
-    button.setAttribute('aria-pressed', String(button.textContent === category));
+    button.setAttribute('aria-pressed', String(button.dataset.category === category));
   }
 }
 
@@ -87,31 +88,40 @@ function card(item) {
   article.dataset.category = item.category;
   const icon = element('span', categories[item.category], 'card-icon');
   icon.setAttribute('aria-hidden', 'true');
-  const action = element(item.url ? 'a' : 'button', item.action ?? 'Read at Project Gutenberg', 'card-action');
-  action.setAttribute('aria-label', `${action.textContent} — ${item.title}`);
+  const title = element('span', item.title, 'card-title');
+  const arrow = element('span', '→', 'card-arrow');
+  arrow.setAttribute('aria-hidden', 'true');
+  const action = element(item.url ? 'a' : 'button', '', 'card-hit');
+  action.append(icon, title, arrow);
   if (item.url) {
     action.href = item.url;
-    action.append(' ↗');
+    if (item.category === 'Books') {
+      const author = element('span', item.credit.split(' · ')[0], 'card-author');
+      action.append(author);
+    }
   } else {
     action.type = 'button';
+    action.setAttribute('aria-haspopup', 'dialog');
     action.addEventListener('click', () => {
       document.querySelector('#item-title').textContent = item.title;
-      content.replaceChildren(element('p', item.description));
       disposeItem?.();
+      content.replaceChildren(element('p', item.description, 'description'));
       disposeItem = localItems[item.local](content, item);
+      if (item.category === 'Music' || item.category === 'Geography') {
+        content.append(element('p', item.credit, 'description'));
+      }
       dialog.classList.toggle('map-dialog', Boolean(item.wide));
       dialog.showModal();
     });
   }
-  const actions = element('div', '', 'card-actions');
-  actions.append(action);
+  article.append(action);
   if (item.category === 'Music') {
-    const download = musicDownload(item, 'card-action');
+    const download = musicDownload(item, 'card-download');
+    download.textContent = '↓';
     download.setAttribute('aria-label', `Download WAV — ${item.title}`);
-    actions.append(download);
+    download.title = 'Download WAV';
+    article.append(download);
   }
-  article.append(icon, element('p', item.category, 'card-type'), element('h3', item.title),
-    element('p', item.description, 'description'), element('p', item.credit, 'credit'), actions);
   return article;
 }
 
@@ -141,6 +151,10 @@ dialog.addEventListener('close', () => {
 for (const name of Object.keys(categories)) {
   const button = element('button', name, 'filter');
   button.type = 'button';
+  button.dataset.category = name;
+  const icon = element('span', categories[name], 'filter-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  button.prepend(icon);
   button.addEventListener('click', () => {
     category = name;
     render();
