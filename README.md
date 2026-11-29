@@ -18,6 +18,10 @@ Edit `catalog.js`. Check that the specific linked resource can be used without p
 
 Anything2PNG is linked to its creator-hosted GitHub Pages edition. The decoder available with its optional local server is separate from that edition. Project Gutenberg book entries link to their source listings. Some Gutenberg editions include separate usage terms for the Project Gutenberg name or license.
 
+## Music
+
+Every track has a direct WAV download on its card. The recordings here were synthesized for this project from original note sequences, without third-party samples, voice tags, or inserted watermarks. Before adding a track, verify its source and reuse terms and check the full audio for watermarks.
+
 ## Reuse
 
 The original Gifts2Humanity games, browser tools, printable sheets, and WAV recordings are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Linked works retain their own terms.

@@ -3,6 +3,9 @@ import { categories, items } from './catalog.js';
 import { element } from './ui.js';
 import { games } from './games.js';
 import { tools } from './tools.js';
+import { textTools } from './text-tools.js';
+import { calculatorTools } from './calculator-tools.js';
+import { utilityTools } from './utility-tools.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -48,8 +51,15 @@ function card(item) {
       dialog.showModal();
     });
   }
+  const actions = element('div', '', 'card-actions');
+  actions.append(action);
+  if (item.category === 'Music') {
+    const download = musicDownload(item, 'card-action');
+    download.setAttribute('aria-label', `Download WAV — ${item.title}`);
+    actions.append(download);
+  }
   article.append(icon, element('p', item.category, 'card-type'), element('h3', item.title),
-    element('p', item.description, 'description'), element('p', item.credit, 'credit'), action);
+    element('p', item.description, 'description'), element('p', item.credit, 'credit'), actions);
   return article;
 }
 
@@ -159,14 +169,18 @@ function music(content, item) {
   audio.controls = true;
   audio.loop = Boolean(item.loop);
   audio.src = './music/' + item.file;
-  const download = element('a', 'Download WAV', 'button');
-  download.href = audio.src;
-  download.download = item.file;
-  content.append(audio, download);
+  content.append(audio, musicDownload(item, 'button'));
   return () => audio.pause();
 }
 
-const localItems = { counter, ticTacToe, lights, music, ...games, ...tools };
+function musicDownload(item, className) {
+  const link = element('a', 'Download WAV', className);
+  link.href = './music/' + item.file;
+  link.download = item.file;
+  return link;
+}
+
+const localItems = { counter, ticTacToe, lights, music, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools };
 dialog.addEventListener('close', () => {
   disposeItem?.();
   disposeItem = undefined;

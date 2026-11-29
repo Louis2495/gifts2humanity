@@ -1,19 +1,6 @@
 import { button, element, statusLine } from './ui.js';
 
-function field(label, input) {
-  const wrapper = element('label', '', 'tool-field');
-  wrapper.append(element('span', label), input);
-  return wrapper;
-}
-
-function downloadFile(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const link = element('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
+import { field, downloadFile } from './tool-ui.js';
 
 function jsonWorkbench(content) {
   const input = element('textarea');
