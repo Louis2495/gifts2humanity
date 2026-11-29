@@ -1,11 +1,8 @@
 import { categories, items } from './catalog.js';
 
-function element(tag, text = '', className = '') {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  node.className = className;
-  return node;
-}
+import { element } from './ui.js';
+import { games } from './games.js';
+import { tools } from './tools.js';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -14,11 +11,12 @@ const resultCount = document.querySelector('#result-count');
 const dialog = document.querySelector('#item-dialog');
 const content = document.querySelector('#item-content');
 let category = 'All';
+let disposeItem;
 
 function render() {
   const words = search.value.toLowerCase().trim().split(/\s+/);
   const matches = items.filter(item => {
-    const haystack = [item.title, item.description, item.category, item.credit].join(' ').toLowerCase();
+    const haystack = [item.title, item.description, item.category, item.credit, item.keywords].join(' ').toLowerCase();
     return (category === 'All' || item.category === category) && words.every(word => haystack.includes(word));
   });
   resultCount.textContent = matches.length
@@ -45,7 +43,8 @@ function card(item) {
     action.addEventListener('click', () => {
       document.querySelector('#item-title').textContent = item.title;
       content.replaceChildren(element('p', item.description));
-      localItems[item.local](item);
+      disposeItem?.();
+      disposeItem = localItems[item.local](content, item);
       dialog.showModal();
     });
   }
@@ -54,7 +53,7 @@ function card(item) {
   return article;
 }
 
-function counter() {
+function counter(content) {
   const input = element('textarea');
   input.rows = 7;
   input.setAttribute('aria-label', 'Text to count');
@@ -71,7 +70,7 @@ function counter() {
   update();
 }
 
-function game(size, resetLabel, play, reset) {
+function game(content, size, resetLabel, play, reset) {
   const board = element('div', '', 'board');
   board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
   const status = element('p');
@@ -90,7 +89,7 @@ function game(size, resetLabel, play, reset) {
   reset(cells, status);
 }
 
-function ticTacToe() {
+function ticTacToe(content) {
   const lines = [[0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6]];
   let marks;
   let current;
@@ -103,7 +102,7 @@ function ticTacToe() {
     });
     return done;
   }
-  game(3, 'Play again', (index, cells, status) => {
+  game(content, 3, 'Play again', (index, cells, status) => {
     marks[index] = current;
     if (draw(cells)) {
       status.textContent = `${current} wins!`;
@@ -121,7 +120,7 @@ function ticTacToe() {
   });
 }
 
-function lights() {
+function lights(content) {
   let lit;
   let moves;
   function toggle(index) {
@@ -141,7 +140,7 @@ function lights() {
     });
     status.textContent = solved ? `Solved in ${moves} moves!` : `Moves: ${moves}`;
   }
-  game(4, 'New puzzle', (index, cells, status) => {
+  game(content, 4, 'New puzzle', (index, cells, status) => {
     toggle(index);
     moves++;
     draw(cells, status);
@@ -155,19 +154,23 @@ function lights() {
   });
 }
 
-function music(item) {
+function music(content, item) {
   const audio = element('audio');
   audio.controls = true;
+  audio.loop = Boolean(item.loop);
   audio.src = './music/' + item.file;
   const download = element('a', 'Download WAV', 'button');
   download.href = audio.src;
   download.download = item.file;
   content.append(audio, download);
+  return () => audio.pause();
 }
 
-const localItems = { counter, ticTacToe, lights, music };
+const localItems = { counter, ticTacToe, lights, music, ...games, ...tools };
 dialog.addEventListener('close', () => {
-  content.querySelector('audio')?.pause();
+  disposeItem?.();
+  disposeItem = undefined;
+  content.replaceChildren();
 });
 for (const name of ['All', ...Object.keys(categories)]) {
   const button = element('button', name, 'filter');

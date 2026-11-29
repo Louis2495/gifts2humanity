@@ -1,14 +1,20 @@
 const publicDomain = 'Public domain in the U.S.';
 const original = 'Gifts2Humanity · CC0';
 
-export const categories = { Tools: '✳', Books: '▤', Games: '✚', Music: '♫' };
+export const categories = { Tools: '✳', Books: '▤', Games: '✚', Music: '♫', Design: '◈', Printables: '▧' };
 
 export const items = [
+  { title: 'Sky Courier', category: 'Games', description: 'Glide through a dusk-colored mountain pass. Dodge rocks and collect stars with arrow keys or touch controls.', credit: original, local: 'skyCourier', keywords: 'endless runner arcade single player', action: 'Play game' },
   { title: 'Anything2PNG', category: 'Tools', description: 'Convert images, cut out backgrounds, and edit PDFs, documents, audio, and video in your browser.', credit: 'Louis2495 · Creator-hosted project', url: 'https://louis2495.github.io/anything2png/', action: 'Open tool' },
-  { title: 'Text counter', category: 'Tools', description: 'Count words, characters, and lines as you write or paste text.', credit: original, local: 'counter', action: 'Open tool' },
-  { title: 'Pride and Prejudice', category: 'Books', description: 'Elizabeth Bennet and Mr. Darcy misjudge each other in a comedy of manners.', credit: 'Jane Austen · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/1342' },
-  { title: 'Tic-tac-toe', category: 'Games', description: 'Share a screen and take turns trying to line up three marks.', credit: original, local: 'ticTacToe', action: 'Play game' },
+  { title: 'Word Workshop', category: 'Games', description: 'Unscramble a word from its letters and clue. Play at your own pace, with a fresh deck each session.', credit: original, local: 'wordWorkshop', keywords: 'anagram single player', action: 'Play game' },
+  { title: 'Batch Image Resizer', category: 'Tools', description: 'Resize multiple photos to a maximum edge and save them as WebP, JPEG, or PNG. Files stay in your browser.', credit: original, local: 'imageResizer', keywords: 'bulk compress dimensions', action: 'Open tool' },
+  { title: 'Picture Grid', category: 'Games', description: 'Use the number clues to fill in rows and columns and uncover a small pixel picture.', credit: original, local: 'pictureGrid', keywords: 'nonogram picross single player', action: 'Play game' },
+  { title: 'Weekly Planner', category: 'Printables', description: 'Print an undated one-page planner with room for every day and notes, or save it as a PDF.', credit: original, local: 'weeklyPlan', action: 'Preview sheet' },
+  { title: 'Sudoku', category: 'Games', description: 'Fill a classic nine-by-nine grid. Check your progress for repeated digits as you go.', credit: original, local: 'sudoku', keywords: 'numbers logic single player', action: 'Play game' },
   { title: 'Morning Window', category: 'Music', description: 'A short, gentle melody with soft chords and a bell-like lead.', credit: original, local: 'music', file: 'morning-window.wav', action: 'Listen' },
+  { title: 'Pride and Prejudice', category: 'Books', description: 'Elizabeth Bennet and Mr. Darcy misjudge each other in a comedy of manners.', credit: 'Jane Austen · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/1342' },
+  { title: 'Text counter', category: 'Tools', description: 'Count words, characters, and lines as you write or paste text.', credit: original, local: 'counter', action: 'Open tool' },
+  { title: 'Tic-tac-toe', category: 'Games', description: 'Share a screen and take turns trying to line up three marks.', credit: original, local: 'ticTacToe', action: 'Play game' },
   { title: 'Alice’s Adventures in Wonderland', category: 'Books', description: 'Follow Alice down the rabbit hole into Lewis Carroll’s world of riddles.', credit: 'Lewis Carroll · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/11' },
   { title: 'Lights puzzle', category: 'Games', description: 'Switch off the whole board. Each press also flips the neighboring lights.', credit: original, local: 'lights', action: 'Play game' },
   { title: 'Frankenstein', category: 'Books', description: 'Mary Shelley’s Gothic novel about a scientist and the life he creates.', credit: 'Mary Shelley · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/84' },
@@ -16,4 +22,18 @@ export const items = [
   { title: 'The Time Machine', category: 'Books', description: 'A traveler journeys to the distant future in H. G. Wells’s science fiction novella.', credit: 'H. G. Wells · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/35' },
   { title: 'The Secret Garden', category: 'Books', description: 'An unexpected friendship grows around a locked garden on the Yorkshire moors.', credit: 'Frances Hodgson Burnett · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/17396' },
   { title: 'The Adventures of Sherlock Holmes', category: 'Books', description: 'Twelve mysteries featuring Holmes and Watson, starting with “A Scandal in Bohemia.”', credit: 'Arthur Conan Doyle · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/1661' },
+  { title: 'Mine Field', category: 'Games', description: 'Flag mines and clear safe squares. The first reveal is always safe.', credit: original, local: 'mineField', keywords: 'minesweeper logic single player', action: 'Play game' },
+  { title: 'Match Garden', category: 'Games', description: 'Flip cards to find eight hidden pairs. Try to finish in fewer turns each round.', credit: original, local: 'matchGarden', keywords: 'memory single player', action: 'Play game' },
+  { title: 'Slide Tiles', category: 'Games', description: 'Slide numbered tiles into the empty space and put them in order. Each shuffle can be solved.', credit: original, local: 'slideTiles', keywords: '15 puzzle single player', action: 'Play game' },
+  { title: 'Target Practice', category: 'Games', description: 'Hit twelve moving targets and see your time and accuracy at the end.', credit: original, local: 'targetPractice', keywords: 'reaction speed single player', action: 'Play game' },
+  { title: 'JSON Workbench', category: 'Tools', description: 'Validate, format, minify, and download pasted JSON without uploading it.', credit: original, local: 'jsonWorkbench', action: 'Open tool' },
+  { title: 'List Cleaner', category: 'Tools', description: 'Trim whitespace, drop blank lines and duplicates, and optionally alphabetize a list.', credit: original, local: 'cleanList', action: 'Open tool' },
+  { title: 'Contrast Checker', category: 'Design', description: 'Preview a text and background pair and check whether it meets WCAG AA contrast thresholds.', credit: original, local: 'contrastChecker', keywords: 'color palette accessibility WCAG', action: 'Open tool' },
+  { title: 'Dot Grid Paper', category: 'Printables', description: 'Print a 5 mm dot grid for layouts, sketches, and notes, or save it as a PDF.', credit: original, local: 'dotPaper', action: 'Preview sheet' },
+  { title: 'The Souls of Black Folk', category: 'Books', description: 'W. E. B. Du Bois explores race, identity, and life after emancipation in a collection of essays.', credit: 'W. E. B. Du Bois · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/408' },
+  { title: 'Anne of Green Gables', category: 'Books', description: 'An imaginative orphan finds a home and plenty of trouble on Prince Edward Island.', credit: 'L. M. Montgomery · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/45' },
+  { title: 'Narrative of the Life of Frederick Douglass', category: 'Books', description: 'Douglass recounts his life under slavery, his pursuit of literacy, and his escape.', credit: 'Frederick Douglass · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/23' },
+  { title: 'The Yellow Wallpaper', category: 'Books', description: 'An unsettling short story about isolation and the medical treatment of women.', credit: 'Charlotte Perkins Gilman · ' + publicDomain, url: 'https://www.gutenberg.org/ebooks/1952' },
+  { title: 'Open Road', category: 'Music', description: 'A bright, brisk instrumental loop for game prototypes, streams, and short videos.', credit: original, local: 'music', file: 'open-road.wav', loop: true, action: 'Listen' },
+  { title: 'Quiet Constellations', category: 'Music', description: 'A slower instrumental loop with soft arpeggios for menus and quiet scenes.', credit: original, local: 'music', file: 'quiet-constellations.wav', loop: true, action: 'Listen' },
 ];

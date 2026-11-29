@@ -1,6 +1,6 @@
 # Gifts2Humanity
 
-A public collection of free tools, books, games, and music. The site runs on GitHub Pages using HTML, CSS, and browser JavaScript. It has no build step or server dependencies.
+A public collection of free tools, books, games, music, design utilities, and printable sheets. The site runs on GitHub Pages using HTML, CSS, and browser JavaScript. It has no build step or server dependencies.
 
 ## Run locally
 
@@ -12,10 +12,12 @@ In GitHub, open **Settings → Pages** and choose **Deploy from a branch**, the 
 
 ## Add to the collection
 
+Prefer entries that make a common task easier when other options require subscriptions, bundled software, or a complicated workflow. For games, check the controls on mobile and desktop and play through a round before listing it.
+
 Edit `catalog.js`. Check that the specific linked resource can be used without payment, signups, ads, or service quotas. Include the creator and a source link. If redistribution is permitted, record the license and any attribution requirements before copying files. For public-domain books, link to the source edition and identify the jurisdiction. External providers may change their terms or availability.
 
 Anything2PNG is linked to its creator-hosted GitHub Pages edition. The decoder available with its optional local server is separate from that edition. Project Gutenberg book entries link to their source listings. Some Gutenberg editions include separate usage terms for the Project Gutenberg name or license.
 
 ## Reuse
 
-The original Gifts2Humanity games, text counter, and WAV recordings are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Linked works retain their own terms.
+The original Gifts2Humanity games, browser tools, printable sheets, and WAV recordings are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Linked works retain their own terms.
