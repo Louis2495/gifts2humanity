@@ -306,7 +306,7 @@ export const moreTracks = tracks.map(([title, composer, opus, cover, duration, f
   title, composer, category: 'Music', local: 'music',
   description: opus && !title.endsWith(opus) ? opus : undefined,
   credit: 'Public-domain score · CC0 synthesized recording',
-  group: shelves[cover], cover: 'music-' + cover, duration,
+  group: shelves[cover], cover: 'music/' + file.slice(-12, -4), duration,
   file: 'classical/library/' + file,
   score: editions + score.split('/').map(encodeURIComponent).join('/'),
 }));

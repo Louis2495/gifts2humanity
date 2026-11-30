@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=f58aa966a242';
+import { categories, items } from './catalog.js?v=b03279d75482';
 
 import { element } from './ui.js';
 import { games } from './games.js?v=e0985062b326';
@@ -6,13 +6,13 @@ import { tools } from './tools.js';
 import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
-import { geography } from './geography.js?v=af1f6ba53a61';
+import { geography } from './geography.js?v=56294d7a3180';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
 import { listTool } from './list-tool.js';
 import { bibleLibrary } from './bible.js?v=a8db3d534c45';
-import { newPrintables } from './printables.js';
+import { newPrintables } from './printables.js?v=d03368234575';
 import { tabletopTools } from './tabletop-tools.js';
 import { arcadeGames } from './arcade-games.js?v=7308d3d19fd7';
 import { droneRift } from './rift-game.js?v=f4ba1bb9847a';
@@ -23,7 +23,7 @@ import { projectPlanner } from './project-planner.js';
 import { dataWorkbench } from './data-workbench.js';
 import { connectFour } from './connect-four.js?v=e95be2f8b3e2';
 
-import { screenshotColor, compareImages } from './image-workbench.js?v=ba7dbb8c8b27';
+import { screenshotColor, compareImages } from './image-workbench.js?v=f258a03d4205';
 import { batchRenamer } from './file-renamer.js?v=0bfe3f2e3e8b';
 import { subtitleWorkbench } from './subtitle-workbench.js?v=6a36184ac51f';
 
@@ -152,11 +152,12 @@ function openItem(item) {
   document.querySelector('#item-title').textContent = item.title;
   dialog.style.setProperty('--item-cover', `url("./assets/covers/${item.cover}.webp")`);
   dialog.dataset.category = item.category;
+  dialog.dataset.tool = item.local || '';
   disposeItem?.();
   content.replaceChildren();
-  if (item.description) content.append(element('p', item.description, 'description'));
+  if (item.description && item.local !== 'worldCountries') content.append(element('p', item.description, 'description'));
   disposeItem = item.url ? book(content, item) : localItems[item.local](content, item);
-  if (item.category === 'Music' || item.category === 'Geography') {
+  if (item.category === 'Music' || (item.category === 'Geography' && item.local !== 'worldCountries')) {
     content.append(element('p', item.credit, 'description'));
   }
   dialog.classList.toggle('map-dialog', Boolean(item.wide));

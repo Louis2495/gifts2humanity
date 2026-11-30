@@ -51,9 +51,9 @@ function makeMap(content, width, height, label) {
   return map;
 }
 
-function pathsOn(map, records) {
+function pathsOn(map, records, withMarkers = true) {
   const layers = new Map();
-  for (const [id, path, marker] of records) {
+  for (const [id, path] of records) {
     const group = svg('g', { class: 'map-place' });
     group.append(svg('path', { d: path }));
     if (id) {
@@ -62,15 +62,17 @@ function pathsOn(map, records) {
     }
     map.append(group);
   }
-  for (const [id, , marker] of records) {
+  const dots = new Map();
+  for (const [id, , marker] of withMarkers ? records : []) {
     if (!marker) continue;
     const [x, y] = marker;
     const dot = svg('circle', { cx: x, cy: y, r: 3.4, class: 'map-small-place', 'data-place': id });
     map.append(dot);
+    dots.set(id, dot);
   }
   function highlight(id, className, active = true) {
     layers.get(id)?.classList.toggle(className, active);
-    map.querySelector(`circle[data-place="${id}"]`)?.classList.toggle(className, active);
+    dots.get(id)?.classList.toggle(className, active);
   }
   return highlight;
 }
@@ -84,7 +86,7 @@ function answerInput(label) {
   return input;
 }
 
-function recall(content, { places, label, onGuess, onReset, storage, formHost = content }) {
+function recall(content, { places, label, onGuess, onReset, storage, formHost = content, compact = false }) {
   const host = element('div', '', 'quiz-recall');
   const status = statusLine();
   const input = answerInput(label);
@@ -153,15 +155,114 @@ function recall(content, { places, label, onGuess, onReset, storage, formHost = 
     } catch { /* Storage unavailable. */ }
   }
   status.textContent = `${found.size} of ${places.length}${found.size ? ' · Progress restored' : ''}`;
-  host.append(status, results);
+  host.append(status);
+  if (compact) {
+    const review = element('details', '', 'world-review');
+    review.append(element('summary', 'Found countries'), results);
+    host.append(review);
+  } else {
+    host.append(results);
+  }
   formHost.append(host);
 }
 
+function enableWorldZoom(map, controls, width, height) {
+  const base = { left: 0, top: 0, width, height };
+  const maxZoom = 128;
+  let view = { ...base };
+  let zoom = 1;
+  let drag;
+  const zoomOut = button('−', () => changeZoom(1 / 1.5), 'world-map-action');
+  const zoomIn = button('+', () => changeZoom(1.5), 'world-map-action');
+  const reset = button('Fit', () => {
+    zoom = 1;
+    setView(0, 0);
+  }, 'world-map-action');
+  zoomOut.setAttribute('aria-label', 'Zoom out');
+  zoomIn.setAttribute('aria-label', 'Zoom in');
+  reset.setAttribute('aria-label', 'Fit world map');
+  controls.append(zoomIn, zoomOut, reset);
+  map.tabIndex = 0;
+
+  function setView(left, top) {
+    const w = base.width / zoom;
+    const h = base.height / zoom;
+    view = {
+      left: Math.max(0, Math.min(base.width - w, left)),
+      top: Math.max(0, Math.min(base.height - h, top)),
+      width: w,
+      height: h,
+    };
+    map.setAttribute('viewBox', `${view.left} ${view.top} ${w} ${h}`);
+    map.classList.toggle('world-zoomed', zoom > 1);
+    zoomOut.disabled = reset.disabled = zoom === 1;
+    zoomIn.disabled = zoom === maxZoom;
+  }
+
+  function changeZoom(factor, anchor) {
+    const previous = zoom;
+    zoom = Math.max(1, Math.min(maxZoom, zoom * factor));
+    if (previous === zoom) return;
+    const x = anchor?.x ?? view.left + view.width / 2;
+    const y = anchor?.y ?? view.top + view.height / 2;
+    const proportion = previous / zoom;
+    setView(x - (x - view.left) * proportion, y - (y - view.top) * proportion);
+  }
+
+  map.addEventListener('wheel', event => {
+    event.preventDefault();
+    const matrix = map.getScreenCTM();
+    if (!matrix || !event.deltaY) return;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 160 : 1;
+    const amount = Math.max(-230, Math.min(230, event.deltaY * unit));
+    changeZoom(Math.exp(-amount * .0028), point);
+  }, { passive: false });
+
+  map.addEventListener('pointerdown', event => {
+    if (zoom === 1 || event.button !== 0 || drag) return;
+    const matrix = map.getScreenCTM();
+    if (!matrix) return;
+    drag = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      left: view.left, top: view.top, scaleX: matrix.a, scaleY: matrix.d,
+    };
+    map.setPointerCapture(event.pointerId);
+  });
+  map.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    setView(drag.left - (event.clientX - drag.x) / drag.scaleX,
+      drag.top - (event.clientY - drag.y) / drag.scaleY);
+  });
+  map.addEventListener('lostpointercapture', event => {
+    if (drag?.id === event.pointerId) drag = undefined;
+  });
+
+  const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  map.addEventListener('keydown', event => {
+    if (event.key === '+' || event.key === '=' || event.key === '-') {
+      event.preventDefault();
+      changeZoom(event.key === '-' ? 1 / 1.5 : 1.5);
+      return;
+    }
+    const direction = directions[event.key];
+    if (!direction || zoom === 1) return;
+    event.preventDefault();
+    setView(view.left + direction[0] * view.width * .18, view.top + direction[1] * view.height * .18);
+  });
+  setView(0, 0);
+}
+
 function nameRegions(content, data, states) {
-  const controls = element('div');
+  const controls = element('div', '', states ? '' : 'world-answer');
+  const stage = states ? content : element('div', '', 'world-map-stage');
   content.append(controls);
-  const map = makeMap(content, states ? 975 : 1000, states ? 610 : 496, states ? 'Map of the 50 U.S. states' : 'World map');
-  const highlight = pathsOn(map, data.paths);
+  if (!states) content.append(stage);
+  const width = states ? 975 : 1000;
+  const height = states ? 610 : 496;
+  const map = makeMap(stage, width, height, states ? 'Map of the 50 U.S. states' :
+    'World map. Use the wheel or plus and minus to zoom. Drag or use arrow keys to pan.');
+  const highlight = pathsOn(map, data.paths, states);
   recall(content, {
     places: data.places,
     label: states ? 'Type a state' : 'Type a country',
@@ -169,7 +270,17 @@ function nameRegions(content, data, states) {
     onGuess: place => highlight(place.id, 'map-found'),
     onReset: () => map.querySelectorAll('.map-found').forEach(node => node.classList.remove('map-found')),
     formHost: controls,
+    compact: !states,
   });
+  if (states) return;
+  const viewControls = element('div', '', 'world-map-controls');
+  viewControls.setAttribute('role', 'group');
+  viewControls.setAttribute('aria-label', 'World map view');
+  stage.append(viewControls);
+  enableWorldZoom(map, viewControls, width, height);
+  const credit = element('a', 'World Countries · ODbL', 'world-data-credit');
+  credit.href = './map-data/SOURCES.md';
+  stage.append(credit);
 }
 
 function capitals(content, data) {

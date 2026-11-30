@@ -64,6 +64,8 @@ export function screenshotColor(content) {
   const values = element('dl', '', 'sample-values');
   const pos = element('p', '', 'description');
   const status = statusLine();
+  const pasteBox = button('', pasteFromClipboard, 'sample-paste');
+  pasteBox.append(element('strong', 'Paste screenshot here'), element('span', 'Ctrl+V or ⌘V · You can also drop an image here'));
   const pins = element('div', '', 'control-row');
   const exportButton = button('Export palette CSS', () => {
     const colors = [...saved.values()].map((color, i) => `  --sample-${i + 1}: ${color};`).join('\n');
@@ -88,7 +90,7 @@ export function screenshotColor(content) {
   });
   headers.append(swatch, pos, pin);
   output.append(headers, values, pins, exportButton);
-  content.append(element('p', 'Paste a screenshot, drop an image here, or choose a file.', 'description'), controls, frame, output, status);
+  content.append(pasteBox, controls, status, frame, output);
   showPins();
 
   function sample() {
@@ -162,6 +164,23 @@ export function screenshotColor(content) {
     y = clamp(y + amount * direction[1], 0, canvas.height - 1);
     sample();
   });
+  async function pasteFromClipboard() {
+    const start = revision;
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find(value => value.startsWith('image/'));
+        if (!type) continue;
+        const image = await item.getType(type);
+        if (start === revision) load(image);
+        return;
+      }
+      if (start === revision) status.textContent = 'Copy a screenshot first, then paste it here.';
+    } catch {
+      if (start === revision) status.textContent = 'Press Ctrl+V or ⌘V to paste, or choose an image file.';
+    }
+  }
+
   function paste(event) {
     const item = [...(event.clipboardData?.items || [])].find(item => item.type.startsWith('image/'));
     if (!item) return;
@@ -169,14 +188,20 @@ export function screenshotColor(content) {
     load(item.getAsFile());
   }
   function dragover(event) {
-    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    if (pasteBox.contains(event.target)) pasteBox.classList.add('drag-over');
   }
   function drop(event) {
+    pasteBox.classList.remove('drag-over');
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
     load(event.dataTransfer.files[0]);
   }
   content.addEventListener('dragover', dragover);
+  pasteBox.addEventListener('dragleave', event => {
+    if (!pasteBox.contains(event.relatedTarget)) pasteBox.classList.remove('drag-over');
+  });
   content.addEventListener('drop', drop);
   document.addEventListener('paste', paste);
   return () => {

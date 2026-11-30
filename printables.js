@@ -1,5 +1,5 @@
 import { button, element, shuffle } from './ui.js';
-import { field, numberInput, toolForm } from './tool-ui.js';
+import { field, numberInput, select, toolForm } from './tool-ui.js';
 
 const wordBanks = {
   christmas: 'Snowflake|Candy cane|Stocking|Reindeer|Holly|Gift|Bell|Wreath|Poinsettia|Gingerbread|Ornament|Sleigh|Warm cocoa|Mistletoe|Snowman|Star|Carol|Fireplace|Ribbon|Tree|Elf|Candle|Nutcracker|Mittens|Pinecone|Scarf|Icicle|Cookies|Tinsel|Drum',
@@ -10,6 +10,17 @@ const wordBanks = {
   roadTrip: 'Bridge|Bicycle|Red truck|Railroad crossing|Water tower|Barn|Roadwork|School bus|Exit sign|Wind turbine|Motorcycle|Rest area|Flag|Tunnel|River|License plate|Gas station|Horse|Tractor|Camping trailer|Town sign|Speed limit sign|Traffic light|Fire station|Dog|Billboard|Long trailer|Mountain|Roundabout|Yellow car',
   spring: 'Tulip|Daffodil|Robin|Puddle|Umbrella|Rain boots|Kite|Seedling|Flower bud|Butterfly|Ladybug|Daisy|Picnic|Sunshine|Worm|Nest|Raincoat|Rainbow|Blossom|Bee|Fresh grass|Gardening gloves|Blue sky|Birdsong|Watering can|Bunny|Garden rake|Flowerpot|Clouds|Sparrow',
   family: 'Recipe swap|Group photo|Board game|Storyteller|Picnic blanket|Favorite song|Grandparent|Photo album|Matching shirts|Family tree|Name tag|Karaoke|Potluck dish|Trivia|Lawn chair|Hug|Icebreaker|Dessert table|Old picture|First-time guest|Inside joke|Dance move|Homemade treat|Garden game|Family pet|Sibling pair|Memory|Campfire|Postcard|Team game',
+};
+
+const bingoThemes = {
+  christmas: 'Christmas',
+  halloween: 'Halloween',
+  thanksgiving: 'Thanksgiving',
+  newYear: 'New Year',
+  birthday: 'Birthday',
+  roadTrip: 'Road Trip',
+  spring: 'Spring',
+  family: 'Family Reunion',
 };
 
 function paper(title, className) {
@@ -51,20 +62,24 @@ function chessScoresheet(content) {
   content.append(printButton(), page);
 }
 
-function bingo(content, item) {
-  const words = wordBanks[item.theme].split('|');
+function bingo(content) {
+  const theme = select(bingoThemes);
   const cards = numberInput(4, { min: 1, max: 24, step: 1 });
   const caller = element('input');
   caller.type = 'checkbox';
   caller.checked = true;
   const papers = element('div', '', 'print-paper print-packet bingo-packet');
+  let count = cards.valueAsNumber;
   function build() {
+    const words = wordBanks[theme.value].split('|');
+    const title = bingoThemes[theme.value] + ' Bingo';
+    if (cards.validity.valid) count = cards.valueAsNumber;
     papers.replaceChildren();
-    for (let card = 1; card <= cards.valueAsNumber; card++) {
+    for (let card = 1; card <= count; card++) {
       const page = element('section', '', 'packet-page bingo-page');
-      page.append(element('h3', item.title), element('p', `Card ${card} · Name ________________________`));
+      page.append(element('h3', title), element('p', `Card ${card} · Name ________________________`));
       const table = element('table', '', 'bingo-table');
-      table.setAttribute('aria-label', `${item.title} card ${card}`);
+      table.setAttribute('aria-label', `${title} card ${card}`);
       const head = table.createTHead().insertRow();
       for (const letter of 'BINGO') {
         const cell = element('th', letter);
@@ -85,14 +100,15 @@ function bingo(content, item) {
     }
     if (caller.checked) {
       const page = element('section', '', 'packet-page bingo-page');
-      page.append(element('h3', item.title + ' · Caller sheet'), element('p', 'Cut apart the prompts, mix them, and draw one at a time.'));
+      page.append(element('h3', title + ' · Caller sheet'), element('p', 'Cut apart the prompts, mix them, and draw one at a time.'));
       const grid = element('ul', '', 'bingo-calls');
       grid.append(...words.map(word => element('li', word)));
       page.append(grid);
       papers.append(page);
     }
   }
-  toolForm(content, [field('Number of cards', cards), field('Include caller sheet', caller)], 'Generate cards', build);
+  toolForm(content, [field('Theme', theme), field('Number of cards', cards), field('Include caller sheet', caller)], 'Generate cards', build);
+  theme.addEventListener('change', build);
   content.append(printButton(), papers);
   build();
 }
