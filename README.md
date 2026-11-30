@@ -43,3 +43,5 @@ Keep personal GitHub profiles, repository links, and account-specific hosting UR
 The Bible Library links to publisher-hosted readers. The edition metadata comes from the [eBible.org catalog snapshot](https://github.com/BibleNLP/ebible/blob/2bde52b4c2cfd7056cf4ed07c48969647df79744/metadata/translations.csv), reduced to language, title, reader URL, book counts and public-domain status. The New International Version (NIV) entry links directly to Biblica’s reader. The site shares edition links and metadata. Edition sites list applicable rights.
 
 Each catalog entry has its own illustration, served as a local WebP in `assets/covers/`. Book and recording illustrations are organized by catalog identifier. Panels inside the collection use the matching cover as their header.
+
+The File Metadata Viewer & Editor reads image tags with [ExifR 7.1.3](vendor/EXIFR-LICENSE.txt) and edits PDF document information with [pdf-lib 1.17.1](vendor/PDF-LIB-LICENSE.md).
