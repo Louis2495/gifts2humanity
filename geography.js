@@ -415,7 +415,7 @@ function countryPicker(content, data, mode) {
   const countryField = field('Country', picker);
   let length;
   if (mode === 'placement') {
-    length = select({ '5': 'Up to 5 cities', '10': 'Up to 10 cities', '20': 'Up to 20 cities', practice: 'Free practice' });
+    length = select({ '5': 'Up to 5', '10': 'Up to 10', '20': 'Up to 20', practice: 'Free practice' });
     length.value = '10';
     const settings = element('div', '', 'placement-settings');
     settings.append(countryField, field('Round length', length));

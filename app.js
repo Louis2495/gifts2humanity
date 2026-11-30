@@ -6,7 +6,7 @@ import { tools } from './tools.js';
 import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
-import { geography } from './geography.js?v=c019a267e694';
+import { geography } from './geography.js?v=f77e7b8111ec';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
