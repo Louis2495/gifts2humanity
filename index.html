@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A public collection of free browser games, tools, books, music, design utilities, and printable sheets.">
   <title>Gifts2Humanity — The public collection</title>
-  <link rel="stylesheet" href="./style.css?v=f505abc89bf0">
-  <script src="./app.js?v=8083d2db9648" type="module"></script>
+  <link rel="stylesheet" href="./style.css?v=e980c8f9b8f0">
+  <script src="./app.js?v=6c32be2c8fa0" type="module"></script>
 </head>
 <body>
   <header class="site-header"><div class="wrap header-inner">
@@ -27,12 +27,15 @@
         <label class="search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5" stroke-linecap="round"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search this category"></label>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+      <label id="shelf-control" class="shelf-control" hidden><span id="shelf-label"></span><select id="shelf" aria-labelledby="shelf-label"></select></label>
       <p class="result-count" id="result-count" role="status"></p>
       <div id="cards" class="grid"></div>
+      <nav id="page-controls" class="page-controls" aria-label="Results pages" hidden></nav>
       <noscript><p>Enable JavaScript to browse the collection. <a href="./apps/anything2png/">Open Anything2PNG</a>.</p></noscript>
     </div></section>
   </main>
   <dialog id="item-dialog" aria-labelledby="item-title">
+    <header class="item-banner">
     <div class="dialog-actions">
       <button type="button" id="expand-item" class="dialog-expand" aria-label="Full screen" title="Full screen">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -42,7 +45,9 @@
       </button>
       <form method="dialog"><button class="close" aria-label="Close">×</button></form>
     </div>
-    <h2 id="item-title"></h2><div id="item-content"></div>
+    <h2 id="item-title" tabindex="-1"></h2>
+    </header>
+    <div id="item-content"></div>
   </dialog>
 </body>
 </html>

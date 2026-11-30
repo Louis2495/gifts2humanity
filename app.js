@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=807deaca0693';
+import { categories, items } from './catalog.js?v=22e8d96c732b';
 
 import { element } from './ui.js';
 import { games } from './games.js?v=e0985062b326';
@@ -23,6 +23,10 @@ import { projectPlanner } from './project-planner.js';
 import { dataWorkbench } from './data-workbench.js';
 import { connectFour } from './connect-four.js?v=e95be2f8b3e2';
 
+import { screenshotColor, compareImages } from './image-workbench.js?v=ba7dbb8c8b27';
+import { batchRenamer } from './file-renamer.js?v=0bfe3f2e3e8b';
+import { subtitleWorkbench } from './subtitle-workbench.js?v=6a36184ac51f';
+
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
 const search = document.querySelector('#search');
@@ -31,6 +35,12 @@ const dialog = document.querySelector('#item-dialog');
 const content = document.querySelector('#item-content');
 let category = 'Tools';
 let disposeItem;
+const shelf = document.querySelector('#shelf');
+const shelfControl = document.querySelector('#shelf-control');
+const pageControls = document.querySelector('#page-controls');
+const pageSize = 24;
+let page = 0;
+let matches = [];
 const expand = document.querySelector('#expand-item');
 
 function setExpanded(expanded) {
@@ -78,20 +88,80 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
+function shelfGroup(item) {
+  return item.loop ? 'Loops' : item.group;
+}
+
+function configureShelf() {
+  const isMusic = category === 'Music';
+  shelfControl.hidden = !isMusic && category !== 'Books';
+  document.querySelector('#shelf-label').textContent = isMusic ? 'Listen by' : 'Browse by genre';
+  const groups = [...new Set(items.filter(item => item.category === category).map(shelfGroup).filter(Boolean))].sort();
+  if (isMusic) groups.unshift('Full tracks');
+  shelf.replaceChildren(new Option(isMusic ? 'All music' : 'All books', ''), ...groups.map(group => new Option(group, group)));
+}
+
+function searchText(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 function render() {
-  const words = search.value.toLowerCase().trim().split(/\s+/);
-  const matches = items.filter(item => {
-    const haystack = [item.title, item.description, item.category, item.credit, item.composer, item.keywords].join(' ').toLowerCase();
-    return (item.category === category) && words.every(word => haystack.includes(word));
+  const words = searchText(search.value).trim().split(/\s+/);
+  const selected = shelfControl.hidden ? '' : shelf.value;
+  matches = items.filter(item => {
+    if (item.category !== category) return false;
+    if (selected === 'Full tracks' && item.loop) return false;
+    if (selected && selected !== 'Full tracks' && shelfGroup(item) !== selected) return false;
+    const haystack = searchText([item.title, item.description, item.category, item.credit, item.composer, item.group, item.keywords].join(' '));
+    return words.every(word => haystack.includes(word));
   });
-  resultCount.textContent = matches.length
-    ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
-    : 'No results. Try another search.';
-  resultCount.classList.toggle('visually-hidden', matches.length > 0);
-  cards.replaceChildren(...matches.map(card));
+  const first = page * pageSize;
+  const last = Math.min(first + pageSize, matches.length);
+  resultCount.textContent = matches.length > pageSize
+    ? `${first + 1}–${last} of ${matches.length}`
+    : matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No results. Try another search.';
+  resultCount.classList.toggle('visually-hidden', matches.length > 0 && shelfControl.hidden);
+  cards.replaceChildren(...matches.slice(first, last).map(card));
+  const pageCount = Math.ceil(matches.length / pageSize);
+  pageControls.hidden = pageCount < 2;
+  pageControls.replaceChildren();
+  if (pageCount > 1) {
+    const previous = pageButton('Previous', -1, page === 0);
+    const next = pageButton('Next', 1, page + 1 === pageCount);
+    pageControls.append(previous, element('span', `Page ${page + 1} of ${pageCount}`), next);
+  }
   for (const button of filters.children) {
     button.setAttribute('aria-pressed', String(button.dataset.category === category));
   }
+}
+
+function pageButton(label, direction, disabled) {
+  const button = element('button', label, 'filter');
+  button.type = 'button';
+  button.disabled = disabled;
+  button.addEventListener('click', () => {
+    page += direction;
+    render();
+    cards.querySelector('.card-hit')?.focus({ preventScroll: true });
+    cards.scrollIntoView({ block: 'start' });
+  });
+  return button;
+}
+
+function openItem(item) {
+  document.querySelector('#item-title').textContent = item.title;
+  dialog.style.setProperty('--item-cover', `url("./assets/covers/${item.cover}.webp")`);
+  dialog.dataset.category = item.category;
+  disposeItem?.();
+  content.replaceChildren();
+  if (item.description) content.append(element('p', item.description, 'description'));
+  disposeItem = item.url ? book(content, item) : localItems[item.local](content, item);
+  if (item.category === 'Music' || item.category === 'Geography') {
+    content.append(element('p', item.credit, 'description'));
+  }
+  dialog.classList.toggle('map-dialog', Boolean(item.wide));
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
 }
 
 function card(item, index) {
@@ -107,30 +177,20 @@ function card(item, index) {
   const title = element('span', item.title, 'card-title');
   const arrow = element('span', '→', 'card-arrow');
   arrow.setAttribute('aria-hidden', 'true');
-  const action = element(item.url ? 'a' : 'button', '', 'card-hit');
+  const external = item.url && item.category !== 'Books';
+  const action = element(external ? 'a' : 'button', '', 'card-hit');
   const label = element('span', '', 'card-label');
   label.append(title, arrow);
   action.append(art, label);
-  if (item.url) {
+  if (external) {
     action.href = item.url;
-    if (item.category === 'Books') {
-      const author = element('span', item.credit.split(' · ')[0], 'card-author');
-      label.append(author);
-    }
   } else {
     action.type = 'button';
     action.setAttribute('aria-haspopup', 'dialog');
-    action.addEventListener('click', () => {
-      document.querySelector('#item-title').textContent = item.title;
-      disposeItem?.();
-      content.replaceChildren(element('p', item.description, 'description'));
-      disposeItem = localItems[item.local](content, item);
-      if (item.category === 'Music' || item.category === 'Geography') {
-        content.append(element('p', item.credit, 'description'));
-      }
-      dialog.classList.toggle('map-dialog', Boolean(item.wide));
-      dialog.showModal();
-    });
+    action.addEventListener('click', () => openItem(item));
+  }
+  if (item.url && item.category === 'Books') {
+    label.append(element('span', item.author || item.credit.split(' · ')[0], 'card-author'));
   }
   if (item.composer) label.append(element('span', item.composer, 'card-author'));
   article.append(action);
@@ -144,18 +204,54 @@ function card(item, index) {
   return article;
 }
 
+function book(content, item) {
+  const read = element('a', 'Read online', 'button primary');
+  read.href = item.url + '.html.images';
+  const epub = element('a', 'Download EPUB', 'button');
+  epub.href = item.url + '.epub3.images';
+  const source = element('a', 'More formats', 'button');
+  source.href = item.url;
+  const actions = element('div', '', 'library-actions');
+  actions.append(read, epub, source);
+  content.append(element('p', item.credit, 'description'), actions);
+}
+
 function music(content, item) {
+  const info = [item.composer, item.group, item.duration && `${Math.floor(item.duration / 60)}:${String(item.duration % 60).padStart(2, '0')}`].filter(Boolean);
+  if (info.length) content.append(element('p', info.join(' · '), 'description'));
   const audio = element('audio');
   audio.controls = true;
+  audio.preload = 'metadata';
   audio.loop = Boolean(item.loop);
   audio.src = './music/' + item.file;
-  content.append(audio, musicDownload(item, 'button'));
+  const actions = element('div', '', 'library-actions');
+  actions.append(musicDownload(item, 'button primary'));
   if (item.score) {
     const score = element('a', 'Public-domain score ↗', 'button');
     score.href = item.score;
-    content.append(score);
+    actions.append(score);
   }
-  return () => audio.pause();
+  content.append(audio, actions);
+  const index = matches.indexOf(item);
+  if (matches.length > 1 && index >= 0) {
+    const sequence = element('div', '', 'library-actions track-sequence');
+    for (const [label, adjacent] of [['Previous track', matches[index - 1]], ['Next track', matches[index + 1]]]) {
+      if (!adjacent) continue;
+      const button = element('button', label, 'button');
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        openItem(adjacent);
+        document.querySelector('#item-title').focus();
+      });
+      sequence.append(button);
+    }
+    content.append(sequence);
+  }
+  return () => {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  };
 }
 
 function musicDownload(item, className) {
@@ -167,7 +263,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, worldClock, projectPlanner, dataWorkbench, connectFour, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { screenshotColor, compareImages, batchRenamer, subtitleWorkbench, encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, worldClock, projectPlanner, dataWorkbench, connectFour, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();
@@ -183,9 +279,17 @@ for (const name of Object.keys(categories)) {
   button.prepend(icon);
   button.addEventListener('click', () => {
     category = name;
+    page = 0;
+    configureShelf();
     render();
   });
   filters.append(button);
 }
-search.addEventListener('input', render);
+function resetPage() {
+  page = 0;
+  render();
+}
+search.addEventListener('input', resetPage);
+shelf.addEventListener('change', resetPage);
+configureShelf();
 render();
