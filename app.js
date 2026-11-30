@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=9d8c69708ce1';
+import { categories, items } from './catalog.js?v=f58aa966a242';
 
 import { element } from './ui.js';
 import { games } from './games.js?v=e0985062b326';
@@ -91,17 +91,14 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
-function shelfGroup(item) {
-  return item.loop ? 'Loops' : item.group;
-}
-
 function configureShelf() {
   const isMusic = category === 'Music';
   shelfControl.hidden = !isMusic && category !== 'Books';
   document.querySelector('#shelf-label').textContent = isMusic ? 'Listen by' : 'Browse by genre';
-  const groups = [...new Set(items.filter(item => item.category === category).map(shelfGroup).filter(Boolean))].sort();
+  const groups = [...new Set(items.filter(item => item.category === category).map(item => item.group).filter(Boolean))].sort();
   if (isMusic) groups.unshift('Full tracks');
   shelf.replaceChildren(new Option(isMusic ? 'All music' : 'All books', ''), ...groups.map(group => new Option(group, group)));
+  shelf.value = isMusic ? 'Full tracks' : '';
 }
 
 function searchText(value) {
@@ -113,8 +110,8 @@ function render() {
   const selected = shelfControl.hidden ? '' : shelf.value;
   matches = items.filter(item => {
     if (item.category !== category) return false;
-    if (selected === 'Full tracks' && item.loop) return false;
-    if (selected && selected !== 'Full tracks' && shelfGroup(item) !== selected) return false;
+    if (selected === 'Full tracks' && item.group === 'Short tracks') return false;
+    if (selected && selected !== 'Full tracks' && item.group !== selected) return false;
     const haystack = searchText([item.title, item.description, item.category, item.credit, item.composer, item.group, item.keywords].join(' '));
     return words.every(word => haystack.includes(word));
   });

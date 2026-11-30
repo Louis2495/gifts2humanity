@@ -263,3 +263,12 @@ footer { display: flex; justify-content: space-between; margin: 26px 0; color: v
   background: var(--cursor-color);
   box-shadow: 0 0 0 1px #101610, 0 0 0 2px #fff;
 }
+
+.intro {
+  margin-block: 20px;
+  padding: clamp(19px, 4vw, 38px) clamp(16px, 5vw, 40px);
+  border-radius: 15px;
+  color: #fff9ee;
+  background: linear-gradient(90deg, #181820f5 0%, #1b1b26d9 42%, #17182550 100%), url('../../../assets/covers/anything2png.webp') center / cover, #211e26;
+}
+.intro > p:last-child { color: #f0e9e2; }

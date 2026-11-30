@@ -378,12 +378,12 @@ progress { display: block; width: 100%; margin-block: 12px; accent-color: var(--
 .item-banner {
   margin: -24px -24px 14px;
   padding: 14px 24px 20px;
-  min-height: 124px;
+  min-height: 148px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   color: #fff9ef;
-  background: linear-gradient(0deg, #14101de8, #15122036 85%), var(--item-cover) center 47% / cover, #241b32;
+  background: linear-gradient(0deg, #14101de8, #15122036 85%), var(--item-cover) center / cover, #241b32;
 }
 .item-banner h2 { margin: 12px 0 0; font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.08; text-shadow: 0 2px 12px #090510; overflow-wrap: anywhere; }
 .item-banner :focus-visible { outline-color: #ffe5bb; }

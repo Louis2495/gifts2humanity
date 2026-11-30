@@ -80,7 +80,7 @@ def tone(duration, pitch, velocity, program, channel):
     return np.asarray(wave * envelope * damping * amplitude, dtype=np.float32)
 
 
-def render(midi, output, time_scale):
+def render(midi, output, time_scale, bitrate='128k'):
     notes = notes_from_midi(midi, time_scale)
     if not notes:
         raise ValueError(f"No MIDI notes: {midi}")
@@ -103,7 +103,7 @@ def render(midi, output, time_scale):
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
-        "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "128k", str(output),
+        "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", bitrate, str(output),
     ], input=mix.astype("<f4", copy=False).tobytes(), check=True)
     print(f"{output.name}: {len(notes)} notes, {frames / RATE:.1f} seconds")
 
@@ -113,7 +113,8 @@ if __name__ == "__main__":
     parser.add_argument("midi", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--time-scale", type=float, default=1.0)
+    parser.add_argument("--bitrate", choices=("80k", "96k", "128k"), default="128k")
     arguments = parser.parse_args()
     if not .25 <= arguments.time_scale <= 4:
         parser.error("time scale must be between 0.25 and 4")
-    render(arguments.midi, arguments.output, arguments.time_scale)
+    render(arguments.midi, arguments.output, arguments.time_scale, arguments.bitrate)
