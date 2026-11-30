@@ -272,3 +272,4 @@ footer { display: flex; justify-content: space-between; margin: 26px 0; color: v
   background: linear-gradient(90deg, #181820f5 0%, #1b1b26d9 42%, #17182550 100%), url('../../../assets/covers/anything2png.webp') center / cover, #211e26;
 }
 .intro > p:last-child { color: #f0e9e2; }
+.editor-page .intro { padding-inline: clamp(14px, 3vw, 32px); margin-block: clamp(7px, 1.8vh, 15px); }
