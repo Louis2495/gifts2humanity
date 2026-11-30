@@ -557,3 +557,127 @@ dialog .game-result-actions .button + .button { margin: 0; }
 dialog[data-tool="worldCountries"] > #item-content { position: relative; }
 dialog[data-tool="worldCountries"] .game-results { position: absolute; z-index: 4; top: 70px; left: max(10px, calc(50% - 290px)); right: max(10px, calc(50% - 290px)); max-height: calc(100% - 78px); overflow: auto; }
 @media (prefers-reduced-motion: reduce) { .game-results { animation: none; } }
+
+/* Gameplay uses the palette and material cues from each game's illustration. */
+dialog:is([data-category="Games"], [data-category="Geography"]) {
+  --game-base: #201629;
+  --game-hue: #c295f5;
+  --paper: color-mix(in srgb, var(--game-base), #090b12 43%);
+  --game-surface: color-mix(in srgb, var(--game-base), var(--game-hue) 15%);
+  --game-raised: color-mix(in srgb, var(--game-base), var(--game-hue) 27%);
+  --game-glow: color-mix(in srgb, var(--game-hue), white 30%);
+  --ink: #faf2e8;
+  --muted: color-mix(in srgb, #ccc5d5, var(--game-hue) 15%);
+  --green: var(--game-hue);
+  --line: color-mix(in srgb, var(--game-base), var(--game-hue) 51%);
+  color-scheme: dark;
+  border-color: var(--line);
+  background: radial-gradient(ellipse at 13% 0%, var(--game-surface), transparent 74%), var(--paper);
+  color: var(--ink);
+}
+dialog[data-tool="connectFour"] { --game-base: #311439; --game-hue: #f0af65; }
+dialog[data-tool="droneRift"] { --game-base: #201745; --game-hue: #72daff; }
+dialog[data-tool="pokerGrid"] { --game-base: #122c24; --game-hue: #e0be76; }
+dialog[data-tool="icegateRally"] { --game-base: #13304f; --game-hue: #81e7ff; }
+dialog[data-tool="brickRally"] { --game-base: #231241; --game-hue: #ff92cf; }
+dialog[data-tool="gemLabyrinth"] { --game-base: #16332d; --game-hue: #a0eec1; }
+dialog[data-tool="signalSequence"] { --game-base: #161f38; --game-hue: #74dbf4; }
+dialog[data-tool="skyCourier"] { --game-base: #38203b; --game-hue: #ffc38b; }
+dialog[data-tool="wordWorkshop"] { --game-base: #36241a; --game-hue: #edc79b; }
+dialog[data-tool="pictureGrid"] { --game-base: #1b2e3e; --game-hue: #9fd4f0; }
+dialog[data-tool="sudoku"] { --game-base: #152a40; --game-hue: #a3d4f5; }
+dialog[data-tool="ticTacToe"] { --game-base: #38251b; --game-hue: #e8b679; }
+dialog[data-tool="lights"] { --game-base: #29221b; --game-hue: #ffb65f; }
+dialog[data-tool="mineField"] { --game-base: #243322; --game-hue: #c5e49a; }
+dialog[data-tool="matchGarden"] { --game-base: #372142; --game-hue: #e8b4ee; }
+dialog[data-tool="slideTiles"] { --game-base: #3e281a; --game-hue: #f0c593; }
+dialog[data-tool="targetPractice"] { --game-base: #242445; --game-hue: #a5c8ff; }
+dialog[data-tool="worldCountries"] { --game-base: #122b3a; --game-hue: #ffcb82; }
+dialog[data-tool="usStates"] { --game-base: #352a21; --game-hue: #f4b88f; }
+dialog[data-tool="countryCapitals"] { --game-base: #182f3d; --game-hue: #e6c17a; }
+dialog[data-tool="cityRecall"] { --game-base: #233345; --game-hue: #ffc0a0; }
+dialog[data-tool="cityPlacement"] { --game-base: #182c3d; --game-hue: #a9d9f0; }
+
+dialog:is([data-category="Games"], [data-category="Geography"]) {
+  & :focus-visible { outline-color: var(--game-glow); }
+  & :is(.action-hud, .quiz-found li) { color: var(--ink); }
+  & .quiz-found li { background: var(--game-surface); }
+  & :is(.button, .connect-drop, .world-map-action, .placement-regions .filter) {
+    border-color: var(--line);
+    background: var(--game-surface);
+    color: var(--ink);
+  }
+  & :is(.button, .connect-drop, .world-map-action, .placement-regions .filter):hover:not(:disabled) { background: var(--game-raised); }
+  & :is(.primary, .placement-regions [aria-selected="true"]) {
+    background: var(--game-hue);
+    color: #16131b;
+  }
+  & :is(.primary, .placement-regions [aria-selected="true"]):hover:not(:disabled) { background: var(--game-glow); color: #16131b; }
+  & #item-content :is(select, input:not([type="checkbox"], [type="range"])) {
+    border-color: var(--line);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  & :is(.arcade-canvas, .runner, .quiz-map, .connect-table, .poker-grid) {
+    border: 1px solid var(--line);
+    box-shadow: 0 12px 27px #05080e65;
+  }
+  & .solo-board .cell,
+  & .solo-board .cell[data-open="false"]:empty,
+  & :is(.picture-grid .cell, .sudoku-cell, :where(.slide-reference) span:not(:empty), .letter-rack) {
+    border-color: color-mix(in srgb, var(--game-base), var(--game-hue) 38%);
+    background: linear-gradient(155deg, var(--game-raised), var(--game-surface) 88%);
+    color: var(--ink);
+    box-shadow: inset 0 1px 1px #ffffff19, 0 2px 3px #06080d57;
+  }
+  & :is(.solo-board .cell, .picture-grid .cell, .sudoku-cell):hover:not(:disabled) { outline: 1px solid var(--game-glow); outline-offset: -2px; }
+  & .solo-board .cell[data-open="true"],
+  & .solo-board .cell[aria-pressed="true"],
+  & .picture-grid .cell[aria-pressed="true"] {
+    background: linear-gradient(145deg, var(--game-glow), var(--game-hue));
+    color: #17141d;
+  }
+  & .solo-board .cell[data-winning="true"] {
+    background: var(--game-hue);
+    color: #17141d;
+    box-shadow: inset 0 0 0 2px var(--game-glow), 0 0 10px var(--line);
+  }
+  & .puzzle-hint { outline-color: var(--game-glow); }
+  & .game-results { border-color: var(--line); }
+  & .game-results:not([data-outcome="loss"]) {
+    background-image: linear-gradient(100deg, var(--paper) 12%, color-mix(in srgb, var(--game-base) 92%, transparent) 62%, #0b0a19a0), var(--item-cover);
+  }
+  & .game-result-stats dd, & .game-results[data-outcome="win"] .game-result-mark { color: var(--game-glow); }
+}
+
+dialog[data-tool="pokerGrid"] .poker-grid { padding: 7px; border-radius: 10px; background: #102e26; }
+dialog[data-tool="pokerGrid"] .playing-card { background: #f4e5c8; border-color: #ab8f59; color: #221f23; }
+dialog[data-tool="pokerGrid"] .playing-card[data-red="true"] { color: #9b263b; }
+dialog[data-tool="pokerGrid"] .poker-grid .playing-card:empty { background: #1a4737; border-color: #a88f5b; }
+dialog[data-tool="pokerGrid"] .poker-grid .playing-card:not(:disabled):hover { background: #286353; }
+dialog[data-tool="connectFour"] .connect-table { background: linear-gradient(155deg, #45315c, #153e51); }
+dialog[data-tool="connectFour"] .connect-disc[data-player="0"] { background: #152435; border-color: #6a7096; }
+dialog[data-tool="sudoku"] .sudoku-cell[data-given="true"] { background: #263f55; color: #d6ebfb; }
+dialog[data-tool="sudoku"] .sudoku-cell[data-related="true"] { box-shadow: inset 0 0 0 40px #89caff12; }
+dialog[data-tool="sudoku"] .sudoku-cell[data-selected="true"] { background: #3b6789; box-shadow: inset 0 0 0 2px var(--game-glow); }
+dialog[data-tool="sudoku"] .sudoku-cell[data-error="true"] { background: #622f3b; color: #ffd6cc; }
+dialog[data-tool="sudoku"] .sudoku-cell[data-notes="true"] { color: var(--game-glow); }
+dialog[data-tool="lights"] .solo-board .cell[aria-pressed="true"] { box-shadow: inset 0 0 12px #fff2c8a0, 0 0 13px #ff9d456e; }
+dialog[data-tool="mineField"] .mine-board .cell[data-open="true"] { background: #202d23; color: #eaf8df; }
+dialog[data-tool="mineField"] .mine-board .cell[data-danger="true"] { background: #813c37; color: #fff1df; }
+dialog[data-tool="mineField"] .mine-board .cell:not([data-danger="true"])[data-number="1"] { color: #a7dbfd; }
+dialog[data-tool="mineField"] .mine-board .cell:not([data-danger="true"])[data-number="2"] { color: #bfe8aa; }
+dialog[data-tool="mineField"] .mine-board .cell:not([data-danger="true"])[data-number="3"] { color: #ffc09f; }
+dialog[data-tool="mineField"] .mine-board .cell:not([data-danger="true"])[data-number="4"] { color: #e0c0ff; }
+
+dialog[data-category="Geography"] .quiz-map { background: #122d40; }
+dialog[data-category="Geography"] :is(.map-place path, .map-outline) { fill: #4d6269; stroke: #aec1b3; }
+dialog[data-category="Geography"] .map-small-place { fill: #708580; stroke: #d0ded0; }
+dialog[data-category="Geography"] :is(.map-place.map-found path, .map-place.map-current path, .map-small-place.map-found, .map-small-place.map-current) {
+  fill: #d9a961;
+  stroke: #fff0c0;
+}
+dialog[data-category="Geography"] :is(.map-crosshair, .map-miss-line) { stroke: #ffe0a2; }
+dialog[data-category="Geography"] .map-guess { fill: #f58a70; }
+dialog[data-category="Geography"] .map-city { fill: #81efac; stroke: #1e4b3b; }
+dialog[data-category="Geography"] .world-data-credit { background: var(--paper); color: var(--muted); }

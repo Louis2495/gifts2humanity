@@ -102,15 +102,18 @@ function chessClock(content) {
 
 function diceRoller(content) {
   const quantity = numberInput(2, { min: 1, max: 100, step: 1 });
-  const sides = select({ 4: 'd4', 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12', 20: 'd20', 100: 'd100' });
+  const sides = select({ 4: '4', 6: '6', 8: '8', 10: '10', 12: '12', 20: '20', 100: '100' });
   sides.value = '6';
   const modifier = numberInput(0, { min: -10000, max: 10000, step: 1 });
   const fields = element('div', '', 'tool-fields');
+  const help = element('p', 'A modifier is a bonus or penalty applied once to the total. If your dice add up to 7, a modifier of +2 gives 9 and −2 gives 5. Leave it at 0 to use the dice total as rolled.', 'description');
+  help.id = 'dice-modifier-explanation';
+  modifier.setAttribute('aria-describedby', help.id);
   fields.append(field('Dice', quantity), field('Sides', sides), field('Modifier', modifier));
   const history = element('ol', '', 'dice-history');
   const result = statusLine();
   const faces = element('p', '', 'dice-faces');
-  toolForm(content, [fields], 'Roll dice', () => {
+  toolForm(content, [fields, help], 'Roll dice', () => {
     const max = Number(sides.value);
     const sample = new Uint32Array(1);
     const ceiling = 2 ** 32 - (2 ** 32 % max);
@@ -122,8 +125,9 @@ function diceRoller(content) {
     const total = dice.reduce((sum, n) => sum + n, delta);
     faces.replaceChildren(...dice.map(value => element('span', String(value))));
     const adjusted = delta ? ` ${delta > 0 ? '+' : '−'} ${Math.abs(delta)}` : '';
-    result.textContent = `Total: ${total} · ${dice.length}d${max}${adjusted}`;
-    history.prepend(element('li', `${dice.length}d${max}${adjusted} → ${total} (${dice.join(', ')})`));
+    const roll = `${dice.length} × ${max}-sided${adjusted}`;
+    result.textContent = `Total: ${total} · ${roll}`;
+    history.prepend(element('li', `${roll} → ${total} (${dice.join(', ')})`));
     if (history.children.length > 10) history.lastElementChild.remove();
   });
   const past = element('details');

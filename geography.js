@@ -5,7 +5,7 @@ import { field, select, toolForm } from './tool-ui.js';
 const datasets = new Map();
 function load(name) {
   if (!datasets.has(name)) {
-    const file = new URL(`./map-data/${name}.json?v=placement-1`, import.meta.url);
+    const file = new URL(`./map-data/${name}.json?v=${name.startsWith('placement-') ? 'placement-2' : 'placement-1'}`, import.meta.url);
     const request = fetch(file).then(response => {
       if (!response.ok) throw new Error('Map data could not be loaded.');
       return response.json();
@@ -415,7 +415,7 @@ function countryPicker(content, data, mode) {
   const countryField = field('Country', picker);
   let length;
   if (mode === 'placement') {
-    length = select({ '5': '5 cities', '10': '10 cities', '20': '20 cities', practice: 'Free practice' });
+    length = select({ '5': 'Up to 5 cities', '10': 'Up to 10 cities', '20': 'Up to 20 cities', practice: 'Free practice' });
     length.value = '10';
     const settings = element('div', '', 'placement-settings');
     settings.append(countryField, field('Round length', length));

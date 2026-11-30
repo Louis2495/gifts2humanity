@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { geoAzimuthalEquidistant, geoCentroid, geoEqualEarth, geoPath } from 'd3-geo';
+import { geoAzimuthalEquidistant, geoCentroid, geoDistance, geoEqualEarth, geoPath } from 'd3-geo';
 import { feature, merge } from 'topojson-client';
 
 const require = createRequire(import.meta.url);
@@ -99,6 +99,15 @@ const major = {
   VN: 'Hanoi|Ho Chi Minh City|Da Nang|Huế|Haiphong',
   ZA: 'Johannesburg|Cape Town|Durban|Pretoria|Bloemfontein|Gqeberha',
 };
+// U.S. prompts should be recognizable enough to place in a particular state.
+const familiarUS = (
+  'New York City|Los Angeles|Chicago|San Jose|Fort Worth|Indianapolis|San Francisco|Seattle|Oklahoma City|' +
+  'Detroit|Milwaukee|Albuquerque|Tucson|Sacramento|Colorado Springs|Omaha|Virginia Beach|Tulsa|Tampa|' +
+  'New Orleans|Anaheim|Orlando|Pittsburgh|Cincinnati|Salt Lake City|Boise|Spokane|Baton Rouge|Fort Lauderdale|' +
+  'Wichita|Scottsdale|Santa Monica|Corpus Christi|Sioux Falls|Green Bay|Ann Arbor|Chattanooga|St. Louis|' +
+  'San Bernardino|Atlantic City|Fargo|Fort Wayne|Cedar Rapids|Fort Collins|Santa Barbara|Daytona Beach|' +
+  'Key West|Pensacola|Tallahassee|Honolulu|Hilo|Pearl City|Kahului|Fairbanks|Sitka|Ketchikan|Wasilla|Nome|Kodiak'
+).split('|');
 const preferredAdmin = {
   US: { Houston: 'TX', Boston: 'MA', Denver: 'CO', 'Las Vegas': 'NV', Anchorage: 'AK', Washington: 'DC' },
   MX: { Monterrey: '19' },
@@ -107,7 +116,33 @@ const cityKey = name => name.normalize('NFKD').toLowerCase()
   .replace(/[łđøı]/g, letter => ({ ł: 'l', đ: 'd', ø: 'o', ı: 'i' })[letter])
   .replaceAll('ß', 'ss').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
 const names = new Map();
+const placementsByName = new Map();
+const ambiguousNames = new Set();
+// The two GeoNames snapshots can round or slightly reposition the same city.
+const sameLocation = 1 / 6371;
+function placementName(country, name) {
+  return country + ':' + cityKey(name);
+}
+function recordLocation(country, name, lng, lat, source) {
+  const key = placementName(country, name);
+  if (ambiguousNames.has(key)) return;
+  if (!placementsByName.has(key)) placementsByName.set(key, new Map());
+  const sources = placementsByName.get(key);
+  const coordinates = [lng, lat];
+  for (const [otherSource, other] of sources) {
+    const distinct = source === otherSource
+      ? lng !== other[0] || lat !== other[1]
+      : geoDistance(coordinates, other) > sameLocation;
+    if (distinct) {
+      ambiguousNames.add(key);
+      placementsByName.delete(key);
+      return;
+    }
+  }
+  sources.set(source, coordinates);
+}
 for (const row of require('cities.json/cities.json')) {
+  recordLocation(row.country, row.name, Number(row.lng), Number(row.lat), 'gazetteer');
   if (!names.has(row.country)) names.set(row.country, new Map());
   const list = names.get(row.country);
   const key = cityKey(row.name);
@@ -121,9 +156,10 @@ print(json.dumps([[city[key] for key in ('countrycode', 'name', 'longitude', 'la
 `], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }));
 sourceRows.sort((first, second) => second[4] - first[4]);
 const ranked = new Map();
-for (const [country, name, lng, lat] of sourceRows) {
+for (const [country, name, lng, lat, population] of sourceRows) {
+  recordLocation(country, name, lng, lat, 'ranked');
   if (!ranked.has(country)) ranked.set(country, []);
-  ranked.get(country).push([name, lng, lat]);
+  ranked.get(country).push([name, lng, lat, population]);
 }
 
 const metroFrance = world.find(shape => shape.id === '250');
@@ -163,19 +199,35 @@ for (const country of countries) {
   };
   const targets = new Map();
   function addTarget([name, lng, lat]) {
+    if (ambiguousNames.has(placementName(id, name))) return;
     const key = cityKey(name);
     const [x, y] = numbers(projection([lng, lat]));
     if (!targets.has(key) && Number.isFinite(x) && Number.isFinite(y) && x >= 2 && x <= 638 && y >= 2 && y <= 358) {
       targets.set(key, [name, x, y, lng, lat]);
     }
   }
-  // Curated names lead each deck, followed by population-ranked GeoNames records.
-  for (const city of highlights) addTarget(city);
-  for (const city of ranked.get(id) ?? []) addTarget(city);
-  if (targets.size < 24) {
-    for (const city of list.values()) {
+  const rankedCities = ranked.get(id) ?? [];
+  if (id === 'US') {
+    const rankedNames = new Map(rankedCities.map(city => [cityKey(city[0]), city]));
+    for (const name of familiarUS) {
+      const key = cityKey(name);
+      const city = list.get(key) ?? rankedNames.get(key);
+      if (city) addTarget(city);
+    }
+  } else {
+    for (const name of capitalOverride[id] || country.capital) {
+      const capital = list.get(cityKey(name)) ?? rankedCities.find(city => cityKey(city[0]) === cityKey(name));
+      if (capital) addTarget(capital);
+    }
+    for (const city of highlights) addTarget(city);
+    for (const city of rankedCities) {
+      if (targets.size >= 10 || city[3] < 100000) break;
       addTarget(city);
-      if (targets.size >= 24) break;
+    }
+    // Small countries may have no city that meets the general population threshold.
+    for (const city of [...rankedCities, ...list.values()]) {
+      if (targets.size) break;
+      addTarget(city);
     }
   }
   if (!targets.size) throw new Error(`No on-map placement targets for ${id}`);

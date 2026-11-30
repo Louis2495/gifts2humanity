@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=704a4ce26ec3';
+import { categories, items } from './catalog.js?v=b0afd35d610f';
 
 import { element } from './ui.js';
 import { games } from './games.js?v=ca49bae6e969';
@@ -6,14 +6,14 @@ import { tools } from './tools.js';
 import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
-import { geography } from './geography.js?v=268ea4de6b9e';
+import { geography } from './geography.js?v=c019a267e694';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
 import { listTool } from './list-tool.js';
 import { bibleLibrary } from './bible.js?v=a8db3d534c45';
 import { newPrintables } from './printables.js?v=d03368234575';
-import { tabletopTools } from './tabletop-tools.js';
+import { tabletopTools } from './tabletop-tools.js?v=6e3738b19408';
 import { arcadeGames } from './arcade-games.js?v=bc6668c31ee2';
 import { droneRift } from './rift-game.js?v=c1e504c838b0';
 import { pokerGrid } from './card-game.js?v=e9b405d6a2e3';
