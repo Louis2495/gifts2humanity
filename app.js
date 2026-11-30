@@ -1,12 +1,12 @@
-import { categories, items } from './catalog.js?v=b03279d75482';
+import { categories, items } from './catalog.js?v=704a4ce26ec3';
 
 import { element } from './ui.js';
-import { games } from './games.js?v=e0985062b326';
+import { games } from './games.js?v=ca49bae6e969';
 import { tools } from './tools.js';
 import { textTools } from './text-tools.js?v=51e658fd0f02';
 import { calculatorTools } from './calculator-tools.js';
 import { utilityTools } from './utility-tools.js';
-import { geography } from './geography.js?v=56294d7a3180';
+import { geography } from './geography.js?v=268ea4de6b9e';
 import { speedTools } from './speed-tools.js';
 import { everydayTools } from './everyday-tools.js';
 import { encodingTool } from './encoding-tool.js';
@@ -14,14 +14,14 @@ import { listTool } from './list-tool.js';
 import { bibleLibrary } from './bible.js?v=a8db3d534c45';
 import { newPrintables } from './printables.js?v=d03368234575';
 import { tabletopTools } from './tabletop-tools.js';
-import { arcadeGames } from './arcade-games.js?v=7308d3d19fd7';
-import { droneRift } from './rift-game.js?v=f4ba1bb9847a';
-import { pokerGrid } from './card-game.js?v=b3f8e3d2a591';
-import { icegateRally } from './rally-game.js?v=34788df735ac';
+import { arcadeGames } from './arcade-games.js?v=bc6668c31ee2';
+import { droneRift } from './rift-game.js?v=c1e504c838b0';
+import { pokerGrid } from './card-game.js?v=e9b405d6a2e3';
+import { icegateRally } from './rally-game.js?v=9c4e81def6d9';
 import { worldClock } from './world-clock.js';
 import { projectPlanner } from './project-planner.js';
 import { dataWorkbench } from './data-workbench.js';
-import { connectFour } from './connect-four.js?v=e95be2f8b3e2';
+import { connectFour } from './connect-four.js?v=b2d31cf0f5eb';
 
 import { screenshotColor, compareImages } from './image-workbench.js?v=f258a03d4205';
 import { batchRenamer } from './file-renamer.js?v=0bfe3f2e3e8b';
@@ -148,9 +148,14 @@ function pageButton(label, direction, disabled) {
   return button;
 }
 
+function coverUrl(item) {
+  const path = `./assets/covers/${item.cover}.webp`;
+  return item.cover.startsWith('music/') ? path + '?v=painted-1' : path;
+}
+
 function openItem(item) {
   document.querySelector('#item-title').textContent = item.title;
-  dialog.style.setProperty('--item-cover', `url("./assets/covers/${item.cover}.webp")`);
+  dialog.style.setProperty('--item-cover', `url("${coverUrl(item)}")`);
   dialog.dataset.category = item.category;
   dialog.dataset.tool = item.local || '';
   disposeItem?.();
@@ -169,7 +174,7 @@ function card(item, index) {
   const article = element('article', '', 'card');
   article.dataset.category = item.category;
   const art = element('img', '', 'card-picture');
-  art.src = './assets/covers/' + item.cover + '.webp';
+  art.src = coverUrl(item);
   art.alt = '';
   art.width = 456;
   art.height = 256;

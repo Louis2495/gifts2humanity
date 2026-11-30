@@ -1,7 +1,9 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
 function brickRally(content) {
+  const result = gameResults(content);
   const canvas = element('canvas', '', 'arcade-canvas');
   canvas.width = 600;
   canvas.height = 390;
@@ -46,8 +48,15 @@ function brickRally(content) {
     state = next;
     message();
     draw();
+    if (next === 'lost' || next === 'won' || next === 'between') {
+      result.show({ heading: { lost: 'Out of balls', won: 'All six stages cleared!', between: `Stage ${stage} cleared!` }[next],
+        tone: next === 'lost' ? 'loss' : 'win',
+        metrics: [['Score', score], ['Stages cleared', `${next === 'lost' ? stage - 1 : stage}/${stages}`], ['Best score', best]],
+        again: begin, action: next === 'between' ? 'Continue to next stage' : 'Play another round' });
+    }
   }
   function begin() {
+    result.clear();
     if (state === 'playing') return transition('paused');
     if (state === 'paused') return transition('playing');
     if (state === 'won' || state === 'lost') {
@@ -294,6 +303,7 @@ export function createMaze(size) {
 }
 
 function gemLabyrinth(content) {
+  const result = gameResults(content);
   const canvas = element('canvas', '', 'arcade-canvas maze-canvas');
   canvas.width = canvas.height = 460;
   canvas.tabIndex = 0;
@@ -316,6 +326,7 @@ function gemLabyrinth(content) {
     restartMaze();
   }
   function restartMaze() {
+    result.clear();
     gems = new Set(originalGems);
     visited = new Set([0]);
     highlight = undefined;
@@ -386,14 +397,20 @@ function gemLabyrinth(content) {
     next.disabled = !completed;
     hint.disabled = completed;
     update();
+    let bestMoves;
     if (completed && !assisted) {
       try {
         const key = 'gifts-maze-moves-' + level;
         const best = Number(localStorage.getItem(key)) || moves;
         if (moves <= best) localStorage.setItem(key, String(moves));
-        status.textContent += ` · Best unaided: ${Math.min(best, moves)} moves`;
+        bestMoves = Math.min(best, moves);
+        status.textContent += ` · Best unaided: ${bestMoves} moves`;
       } catch { /* Storage unavailable. */ }
     }
+    if (completed) result.show({ heading: level === 4 ? 'Labyrinth conquered!' : `Maze ${level} cleared!`,
+      summary: assisted ? 'Solved with a hint.' : '',
+      metrics: [['Gems', '3/3'], ['Moves', moves], ...(bestMoves ? [['Best unaided', bestMoves]] : [])],
+      action: level === 4 ? 'Start a new labyrinth' : 'Continue to next maze', again: () => next.click() });
   }
   const hint = button('Show a turn', () => {
     const goal = gems.size ? gems : new Set([board.length - 1]);
@@ -439,6 +456,7 @@ function gemLabyrinth(content) {
 }
 
 function signalSequence(content) {
+  const result = gameResults(content);
   const signals = ['Sun', 'Moon', 'Star', 'Comet'];
   const symbols = ['☀', '☾', '✦', '☄'];
   const pace = select({ practice: 'Slow practice', standard: 'Standard', rapid: 'Rapid' });
@@ -494,6 +512,8 @@ function signalSequence(content) {
       lock(true);
       status.textContent = `Expected ${signals[sequence[index]]}. Score ${score} · Best ${best}`;
       timer = setTimeout(() => flash(-1), 220);
+      result.show({ heading: 'Sequence broken', summary: `The next signal was ${signals[sequence[index]]}.`,
+        tone: 'loss', metrics: [['Sequences matched', score], ['Best streak', best]], again: () => start.click() });
       return;
     }
     index++;
@@ -513,6 +533,7 @@ function signalSequence(content) {
     }
   }
   const start = button('Start sequence', () => {
+    result.clear();
     clearTimeout(timer);
     flash(-1);
     sequence = [];
@@ -528,6 +549,7 @@ function signalSequence(content) {
   lock(true);
   status.textContent = `Best ${best}`;
   pace.addEventListener('change', () => {
+    result.clear();
     try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { best = 0; }
     status.textContent = `Best ${best}`;
   });
@@ -538,6 +560,8 @@ function signalSequence(content) {
     flash(-1);
     lock(true);
     status.textContent = `Run ended · Score ${score} · Best ${best}`;
+    result.show({ heading: 'Run complete', tone: 'even',
+      metrics: [['Sequences matched', score], ['Best streak', best]], again: () => start.click() });
   });
   content.append(field('Pace', pace), element('p', 'Watch the signals, then repeat them in order. Use the tiles or keys 1–4.'), panel, start, restart, status);
   return () => {

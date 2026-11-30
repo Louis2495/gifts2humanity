@@ -1,8 +1,9 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
-import { skyCourier } from './runner.js?v=eada2c3215ce';
+import { skyCourier } from './runner.js?v=c8229bcb4d1d';
 import { field, select } from './tool-ui.js';
-import { sudoku } from './sudoku.js?v=1e48ba3e1af2';
-import { pictureGrid } from './picture-grid.js';
+import { sudoku } from './sudoku.js?v=4b767c24be71';
+import { pictureGrid } from './picture-grid.js?v=c052f6099d0a';
 import { lightsSolution } from './puzzle-hints.js';
 
 const words = [
@@ -65,6 +66,7 @@ const words = [
 ];
 
 function wordWorkshop(content) {
+  const result = gameResults(content);
   const difficulty = select({ mixed: 'Mixed lengths', short: 'Short · 5–6 letters', long: 'Long · 7 or more letters' });
   const round = select({ 10: '10 words', 20: '20 words', all: 'Full deck' });
   const letters = element('p', '', 'letter-rack');
@@ -88,7 +90,7 @@ function wordWorkshop(content) {
     hint.disabled = true;
   });
   const reveal = button('Reveal word', () => finish(false));
-  let deck, answer, clue, done, score, streak, best, usedHint, attempted, total;
+  let deck, answer, clue, done, score, streak, longest, best, usedHint, attempted, total;
   form.append(input, submit);
   function updateTally() {
     tally.textContent = `Word ${Math.min(total, attempted + (done ? 0 : 1))}/${total} · Solved ${score} · Streak ${streak} · Best ${best}`;
@@ -99,7 +101,9 @@ function wordWorkshop(content) {
       clueText.textContent = 'Start a new round to play more.';
       status.textContent = `You solved ${score} words.`;
       input.disabled = submit.disabled = hint.disabled = reveal.disabled = next.disabled = true;
-      restart.focus();
+      result.show({ heading: score === total ? 'Every word solved!' : 'Word round complete',
+        tone: score ? 'win' : 'even', metrics: [['Words solved', `${score}/${total}`],
+          ['Longest unaided streak', longest], ['Personal best', best]], again: restartRound });
       return;
     }
     [answer, clue] = deck.pop();
@@ -115,11 +119,12 @@ function wordWorkshop(content) {
     updateTally();
   }
   function restartRound() {
+    result.clear();
     const mode = difficulty.value;
     deck = shuffle(words.filter(([word]) => mode === 'mixed' || (mode === 'short' ? word.length <= 6 : word.length >= 7)));
     if (round.value !== 'all') deck = deck.slice(0, Number(round.value));
     total = deck.length;
-    attempted = score = streak = 0;
+    attempted = score = streak = longest = 0;
     try { best = Number(localStorage.getItem('gifts-word-best-' + mode)) || 0; }
     catch { best = 0; }
     start();
@@ -129,6 +134,7 @@ function wordWorkshop(content) {
     attempted++;
     if (correct) score++;
     streak = correct && !usedHint ? streak + 1 : 0;
+    longest = Math.max(longest, streak);
     if (streak > best) {
       best = streak;
       try { localStorage.setItem('gifts-word-best-' + difficulty.value, String(best)); } catch { /* Storage unavailable. */ }
@@ -183,6 +189,7 @@ function evaluate(board, mark, depth) {
 }
 
 function ticTacToe(content) {
+  const result = gameResults(content);
   const mode = select({ relaxed: 'Solo · Casual', expert: 'Solo · Expert', local: 'Two players' });
   const status = statusLine();
   const tally = element('p', '', 'description');
@@ -217,10 +224,16 @@ function ticTacToe(content) {
       wins[mark]++;
       status.textContent = `${mark} wins!`;
       done = true;
+      const versusBot = mode.value !== 'local';
+      result.show({ heading: versusBot ? (mark === 'X' ? 'You win!' : 'Computer wins') : `${mark} wins!`,
+        tone: versusBot && mark === 'O' ? 'loss' : 'win',
+        metrics: [['X wins', wins.X], ['O wins', wins.O], ['Draws', wins.draw]], again: reset });
     } else if (marks.every(Boolean)) {
       wins.draw++;
       status.textContent = 'Draw.';
       done = true;
+      result.show({ heading: 'It’s a draw', tone: 'even',
+        metrics: [['Moves', history.length], ['X wins', wins.X], ['O wins', wins.O]], again: reset });
     } else {
       current = mark === 'X' ? 'O' : 'X';
       status.textContent = `${current} to move.`;
@@ -250,6 +263,7 @@ function ticTacToe(content) {
     if (!done) cells.find(cell => !cell.disabled)?.focus();
   }
   function reset() {
+    result.clear();
     marks = Array(9).fill('');
     history = [];
     current = 'X';
@@ -267,6 +281,7 @@ function ticTacToe(content) {
 }
 
 function matchGarden(content) {
+  const result = gameResults(content);
   const faces = ['◆', '♣', '✿', '☀', '✦', '☾', '▲', '♥', '♫', '⚑', '☂', '✚', '⌂', '◉', '☕', '☁', '✶', '⬟'];
   const size = select({ 4: '4 × 4 · 8 pairs', 6: '6 × 6 · 18 pairs' });
   const pace = select({ standard: 'Standard · 850 ms', relaxed: 'Relaxed · 1.4 s', rapid: 'Rapid · 450 ms' });
@@ -297,9 +312,15 @@ function matchGarden(content) {
       if (deck[exposed[0]] === deck[exposed[1]]) {
         matches.add(deck[index]);
         exposed = [];
-        if (matches.size === cards.length && (!best || moves < best)) {
-          best = moves;
-          try { localStorage.setItem(bestKey(), String(best)); } catch { /* Storage may be disabled. */ }
+        if (matches.size === cards.length) {
+          const personalBest = !best || moves < best;
+          if (personalBest) {
+            best = moves;
+            try { localStorage.setItem(bestKey(), String(best)); } catch { /* Storage may be disabled. */ }
+          }
+          result.show({ heading: 'All pairs found!',
+            summary: personalBest ? 'New personal best for this board size and pace.' : '',
+            metrics: [['Pairs', cards.length], ['Turns', moves], ['Best turns', best]], again: reset });
         }
       } else {
         timeout = setTimeout(() => { exposed = []; draw(); }, delay());
@@ -308,6 +329,7 @@ function matchGarden(content) {
     draw();
   }
   function reset() {
+    result.clear();
     clearTimeout(timeout);
     const edge = Number(size.value);
     cards = faces.slice(0, edge * edge / 2);
@@ -338,6 +360,7 @@ const neighbors = (index, size, diagonals = false) => {
 };
 
 function lights(content) {
+  const result = gameResults(content);
   const level = select({ 3: '3 × 3', 4: '4 × 4', 5: '5 × 5' });
   level.value = '4';
   const board = element('div');
@@ -368,14 +391,20 @@ function lights(content) {
     status.textContent = solved ? `Solved in ${history.length} moves!` : `Moves: ${history.length}`;
     undo.disabled = !history.length;
     hint.disabled = solved;
+    let bestMoves;
     if (solved && !assisted) {
       try {
         const key = 'gifts-lights-best-' + size;
         const best = Number(localStorage.getItem(key)) || history.length;
         if (history.length <= best) localStorage.setItem(key, String(history.length));
-        status.textContent += ` · Best ${Math.min(best, history.length)} moves`;
+        bestMoves = Math.min(best, history.length);
+        status.textContent += ` · Best ${bestMoves} moves`;
       } catch { /* Storage unavailable. */ }
     }
+    if (solved) result.show({ heading: 'Lights out!',
+      metrics: [['Moves', history.length], ['Board', `${size} × ${size}`], ...(bestMoves ? [['Best unaided', bestMoves]] : [])],
+      summary: assisted ? 'Solved with a hint.' : '', again: start, action: 'Play a new puzzle' });
+    else result.clear();
   }
   function play(index) {
     toggle(index);
@@ -411,6 +440,7 @@ function lights(content) {
 }
 
 function slideTiles(content) {
+  const result = gameResults(content);
   const difficulty = select({ 3: '3 × 3', 4: '4 × 4', 5: '5 × 5' });
   difficulty.value = '4';
   const status = statusLine();
@@ -432,14 +462,20 @@ function slideTiles(content) {
     undo.disabled = !moves;
     const inPlace = tiles.filter((tile, i) => tile && tile === goal[i]).length;
     status.textContent = solved ? `Solved in ${moves} moves!` : `${moves} ${moves === 1 ? 'move' : 'moves'} · ${inPlace}/${tiles.length - 1} tiles in place`;
+    let bestMoves;
     if (solved) {
       try {
         const key = 'gifts-slide-best-' + size;
         const best = Number(localStorage.getItem(key)) || moves;
         if (moves <= best) localStorage.setItem(key, String(moves));
-        status.textContent += ` · Best ${Math.min(best, moves)} moves`;
+        bestMoves = Math.min(best, moves);
+        status.textContent += ` · Best ${bestMoves} moves`;
       } catch { /* Storage unavailable. */ }
     }
+    if (solved) result.show({ heading: 'Puzzle solved!',
+      metrics: [['Moves', moves], ['Board', `${size} × ${size}`], ...(bestMoves ? [['Best moves', bestMoves]] : [])],
+      again: shuffleBoard, action: 'Play a new puzzle' });
+    else result.clear();
   }
   function move(index) {
     const hole = tiles.indexOf(0);
@@ -494,6 +530,7 @@ function slideTiles(content) {
 }
 
 function mineField(content) {
+  const result = gameResults(content);
   const levels = { beginner: [8, 9], standard: [10, 16], expert: [14, 32] };
   const difficulty = select({ beginner: 'Beginner · 9 mines', standard: 'Standard · 16 mines', expert: 'Expert · 32 mines' });
   const board = element('div', '', 'mine-board');
@@ -595,8 +632,13 @@ function mineField(content) {
     if (outcome) clearInterval(timer);
     updateClock();
     draw();
+    if (outcome) result.show({ heading: outcome === 'won' ? 'Field cleared!' : 'Mine hit',
+      tone: outcome === 'won' ? 'win' : 'loss',
+      metrics: [['Safe squares', `${revealed.size}/${cells.length - count}`], ['Time', `${time()}s`],
+        ...(best ? [['Best clear', `${best}s`]] : [])], again: reset });
   }
   function reset() {
+    result.clear();
     clearInterval(timer);
     [size, count] = levels[difficulty.value];
     mines = null;
@@ -642,6 +684,7 @@ function mineField(content) {
 }
 
 function targetPractice(content) {
+  const result = gameResults(content);
   const rounds = select({ 12: '12 targets', 24: '24 targets', 48: '48 targets' });
   const pace = select({ standard: 'Classic · aim for speed', blitz: 'Blitz · 800 ms per target' });
   const status = statusLine();
@@ -661,16 +704,22 @@ function targetPractice(content) {
     index = -1;
     const elapsed = performance.now() - start;
     let record = '';
+    let bestTime;
     if (!expired && clicks === total) {
       try {
         const key = 'gifts-target-best-' + total + (pace.value === 'classic' || pace.value === 'standard' ? '' : '-' + pace.value);
         const best = Number(localStorage.getItem(key)) || 0;
         if (!best || elapsed < best) localStorage.setItem(key, String(elapsed));
-        record = ` · Best perfect round: ${((best ? Math.min(best, elapsed) : elapsed) / 1000).toFixed(1)}s`;
+        bestTime = `${((best ? Math.min(best, elapsed) : elapsed) / 1000).toFixed(1)}s`;
+        record = ` · Best perfect round: ${bestTime}`;
       } catch { /* Storage may be disabled. */ }
     }
     status.textContent = `${(elapsed / 1000).toFixed(1)} seconds · ${Math.round(hits / Math.max(1, clicks + expired) * 100)}% accuracy · ${hits}/${total} hit${record}`;
     draw();
+    result.show({ heading: hits === total && clicks === total ? 'Perfect round!' : 'Target round complete',
+      tone: hits ? 'win' : 'even',
+      metrics: [['Hits', `${hits}/${total}`], ['Accuracy', `${Math.round(hits / Math.max(1, clicks + expired) * 100)}%`],
+        ['Time', `${(elapsed / 1000).toFixed(1)}s`], ...(bestTime ? [['Best perfect round', bestTime]] : [])], again: reset });
   }
   function deadline() {
     if (pace.value !== 'blitz') return;
@@ -695,6 +744,7 @@ function targetPractice(content) {
     advance();
   }
   function reset() {
+    result.clear();
     clearTimeout(timer);
     total = Number(rounds.value);
     index = Math.floor(Math.random() * 16);
@@ -707,6 +757,7 @@ function targetPractice(content) {
   index = -1;
   draw();
   for (const setting of [rounds, pace]) setting.addEventListener('change', () => {
+    result.clear();
     clearTimeout(timer);
     index = -1;
     status.textContent = '';

@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -12,6 +13,7 @@ const trackList = {
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 
 export function icegateRally(content) {
+  const result = gameResults(content);
   const canvas = element('canvas', '', 'arcade-canvas action-canvas');
   canvas.width = width;
   canvas.height = height;
@@ -31,6 +33,7 @@ export function icegateRally(content) {
   const start = button('Start race', startOrPause, 'button primary');
 
   function setup() {
+    result.clear();
     track = trackList[selector.value];
     gates = track.gates.map((center, i) => ({ at: 160 + i * 127, center, width: selector.value === 'storm' ? .24 : .32 }));
     x = velocity = speed = elapsed = penalty = course = clear = gateIndex = boost = 0;
@@ -108,7 +111,8 @@ export function icegateRally(content) {
     }
     if (course >= end) {
       const total = elapsed + penalty;
-      if (!best || total < best) {
+      const fastest = !best || total < best;
+      if (fastest) {
         best = total;
         try {
           localStorage.setItem('gifts-rally-' + selector.value, String(best));
@@ -116,6 +120,9 @@ export function icegateRally(content) {
         } catch { /* Storage unavailable. */ }
       }
       setState('finished', `Finished in ${total.toFixed(1)}s with ${clear} of ${gates.length} gates.`);
+      result.show({ heading: fastest ? 'New course record!' : 'Finish line crossed!',
+        summary: track.name, metrics: [['Time', `${total.toFixed(1)}s`], ['Gates', `${clear}/${gates.length}`],
+          ['Best time', `${best.toFixed(1)}s`]], again: startOrPause, action: 'Race this course again' });
     }
     renderHud();
   }

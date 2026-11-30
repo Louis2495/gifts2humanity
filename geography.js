@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select, toolForm } from './tool-ui.js';
 
@@ -86,7 +87,8 @@ function answerInput(label) {
   return input;
 }
 
-function recall(content, { places, label, onGuess, onReset, storage, formHost = content, compact = false }) {
+function recall(content, { places, label, onGuess, onReset, storage, formHost = content, compact = false, openEnded = false }) {
+  const result = gameResults(content);
   const host = element('div', '', 'quiz-recall');
   const status = statusLine();
   const input = answerInput(label);
@@ -131,13 +133,22 @@ function recall(content, { places, label, onGuess, onReset, storage, formHost = 
     persist();
     input.value = '';
     status.textContent = `${match.name} · ${found.size} of ${places.length}${found.size === places.length ? ' · Complete!' : ''}`;
+    if (found.size === places.length) showResults();
+  }
+  function showResults() {
+    const complete = found.size === places.length;
+    result.show({ heading: complete ? 'Every place found!' : 'Your city recall results',
+      tone: complete ? 'win' : 'even',
+      metrics: [['Named', `${found.size}/${places.length}`], ['Still to find', places.length - found.size]],
+      again: reset, review: complete ? 'Review your answers' : 'Keep playing' });
   }
   const row = element('div', '', 'control-row quiz-controls');
   row.append(input);
   toolForm(host, [row], 'Add answer', () => grade(false));
   const form = host.querySelector('form');
   form.classList.add('quiz-form');
-  form.append(button('Reset', () => {
+  function reset() {
+    result.clear();
     found.clear();
     persist();
     results.replaceChildren();
@@ -145,7 +156,9 @@ function recall(content, { places, label, onGuess, onReset, storage, formHost = 
     input.value = '';
     status.textContent = `0 of ${places.length}`;
     input.focus();
-  }));
+  }
+  form.append(button('Reset', reset));
+  if (openEnded) form.append(button('See results', showResults));
   input.addEventListener('input', () => grade(true));
   if (storage) {
     try {
@@ -284,6 +297,7 @@ function nameRegions(content, data, states) {
 }
 
 function capitals(content, data) {
+  const result = gameResults(content);
   const decks = ['World', ...new Set(data.places.map(place => place.region))];
   const region = select(Object.fromEntries(decks.map(name => [name, name])));
   const length = select({ 10: '10 countries', 20: '20 countries', all: 'Full region deck' });
@@ -311,6 +325,10 @@ function capitals(content, data) {
     if (!current) {
       question.textContent = `Round complete · ${right} of ${attempted} correct`;
       details.open = true;
+      result.show({ heading: right === attempted && attempted ? 'Perfect capitals round!' : 'Capitals round complete',
+        tone: right ? 'win' : 'even', summary: region.value === 'World' ? '' : region.value,
+        metrics: [['Correct', `${right}/${attempted}`], ['Skipped', attempted - right],
+          ['Accuracy', `${attempted ? Math.round(100 * right / attempted) : 0}%`]], again: start, review: 'Review the answers' });
       return;
     }
     highlight(current.id, 'map-current');
@@ -322,6 +340,7 @@ function capitals(content, data) {
     question.textContent = `Capital of ${current.name}? (${attempted + 1}/${total})`;
   }
   function start() {
+    result.clear();
     deck = shuffle(data.places.filter(place => place.capitals?.length && (region.value === 'World' || place.region === region.value)));
     if (length.value !== 'all') deck = deck.slice(0, Number(length.value));
     total = deck.length;
@@ -393,22 +412,43 @@ function countryPicker(content, data, mode) {
   try { remembered = localStorage.getItem(preference); } catch { /* Storage unavailable. */ }
   picker.value = eligible.some(place => place.id === remembered) ? remembered : 'US';
   const body = element('div');
-  content.append(field('Country', picker), body);
+  const countryField = field('Country', picker);
+  let length;
+  if (mode === 'placement') {
+    length = select({ '5': '5 cities', '10': '10 cities', '20': '20 cities', practice: 'Free practice' });
+    length.value = '10';
+    const settings = element('div', '', 'placement-settings');
+    settings.append(countryField, field('Round length', length));
+    content.append(settings, body);
+  } else {
+    content.append(countryField, body);
+  }
   let sequence = 0;
+  let disposeRound;
+  let usView = 'continental';
   async function display() {
     const current = ++sequence;
+    disposeRound?.();
+    disposeRound = undefined;
     const country = eligible.find(place => place.id === picker.value);
     const status = statusLine();
     status.textContent = 'Loading cities…';
     body.replaceChildren(status);
     try {
-      const cities = await load((mode === 'recall' ? 'cities-' : 'placement-') + country.region.toLowerCase());
+      const isUSPlacement = mode === 'placement' && country.id === 'US';
+      const dataset = isUSPlacement ? 'placement-us'
+        : (mode === 'recall' ? 'cities-' : 'placement-') + country.region.toLowerCase();
+      const cities = await load(dataset);
       if (current === sequence) {
         try { localStorage.setItem(preference, country.id); } catch { /* Storage unavailable. */ }
       }
       if (current !== sequence) return;
       if (mode === 'recall') cityRecall(body, country, cities[country.id]);
-      else placeCity(body, country, cities[country.id]);
+      else if (isUSPlacement) {
+        disposeRound = usPlacement(body, cities, length, usView, view => { usView = view; });
+      } else {
+        disposeRound = placeCity(body, country, cities[country.id], length);
+      }
       status.remove();
     } catch {
       if (current !== sequence) return;
@@ -418,7 +458,55 @@ function countryPicker(content, data, mode) {
   }
   picker.addEventListener('change', display);
   display();
-  return () => { sequence++; };
+  return () => { sequence++; disposeRound?.(); };
+}
+
+function usPlacement(content, data, length, initial, remember) {
+  const regions = { continental: 'Continental US', alaska: 'Alaska', hawaii: 'Hawaii' };
+  const keys = Object.keys(regions);
+  const bar = element('div', '', 'placement-regions');
+  bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', 'U.S. region');
+  const panel = element('div');
+  panel.id = 'placement-us-map';
+  panel.setAttribute('role', 'tabpanel');
+  const tabs = keys.map(key => {
+    const tab = button(regions[key], () => open(key), 'filter');
+    tab.id = 'placement-region-' + key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    return tab;
+  });
+  let active;
+  let dispose;
+  function open(key) {
+    if (key === active) return;
+    active = key;
+    remember(key);
+    tabs.forEach((tab, index) => {
+      const selected = keys[index] === key;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', 'placement-region-' + key);
+    dispose?.();
+    panel.replaceChildren();
+    dispose = placeCity(panel, { id: 'US-' + key, name: regions[key] }, data[key], length);
+  }
+  bar.addEventListener('keydown', event => {
+    const index = keys.indexOf(active);
+    const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? keys.length - 1
+      : step ? (index + step + keys.length) % keys.length : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    open(keys[next]);
+    tabs[next].focus();
+  });
+  bar.append(...tabs);
+  content.append(bar, panel);
+  open(initial);
+  return () => dispose?.();
 }
 
 function cityRecall(content, country, data) {
@@ -435,7 +523,7 @@ function cityRecall(content, country, data) {
     return;
   }
   recall(content, {
-    places, label: 'Type a city', formHost: control, storage: 'gifts-geo-found-cities-' + country.id,
+    places, label: 'Type a city', formHost: control, openEnded: true, storage: 'gifts-geo-found-cities-' + country.id,
     onGuess: city => markerLayer.append(svg('circle', { cx: city.x, cy: city.y, r: 4, class: 'map-city' })),
     onReset: () => markerLayer.replaceChildren(),
   });
@@ -456,18 +544,15 @@ function distanceKm(data, x, y, targetLon, targetLat) {
   return Math.round(12742 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, square)))));
 }
 
-function placeCity(content, country, data) {
-  const tier = select({ major: 'Major cities · up to 25', regional: 'Regional · up to 150', all: 'All available cities' });
-  const length = select({ '5': '5 cities', '10': '10 cities', '20': '20 cities', practice: 'Free practice' });
-  length.value = '10';
-  const settings = element('div', '', 'tool-fields');
-  settings.append(field('City pool', tier), field('Round length', length));
+function placeCity(content, country, data, length) {
+  const result = gameResults(content);
+  const targets = data.targets;
   const heading = element('div', '', 'placement-heading');
   const prompt = element('p', '', 'quiz-question');
   const stats = element('p', '', 'description');
   const status = statusLine();
   heading.append(prompt, stats);
-  content.append(settings, heading);
+  content.append(heading);
   const map = makeMap(content, 640, 360, `Map of ${country.name}. Arrow keys move the crosshair, Enter places a pin, and plus or minus zooms.`);
   map.setAttribute('role', 'application');
   map.setAttribute('tabindex', '0');
@@ -481,7 +566,7 @@ function placeCity(content, country, data) {
   const details = element('details');
   details.append(element('summary', 'Round review'), review);
   details.hidden = true;
-  let pool, deck, target, total, history, x, y, zoom, centerX, centerY, drag, blockClick, aim, done;
+  let deck, target, total, history, x, y, zoom, centerX, centerY, drag, blockClick, aim, done;
   const size = { x: 640, y: 360 };
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -521,7 +606,7 @@ function placeCity(content, country, data) {
   }
   function drawStats() {
     const { average, scored } = summary();
-    stats.textContent = [`${km.format(pool.length)} cities in this pool`,
+    stats.textContent = [`${km.format(targets.length)} cities available`,
       total ? `${history.length}/${total} answered` : `${history.length} answered`,
       average !== null ? `Average ${km.format(average)} km` : '',
       scored.length ? `Closest ${km.format(Math.min(...scored.map(entry => entry.distance)))} km` : ''].filter(Boolean).join(' · ');
@@ -534,24 +619,34 @@ function placeCity(content, country, data) {
     const { average, scored } = summary();
     prompt.textContent = 'Round complete';
     let record = '';
-    if (scored.length === total) {
-      const key = `gifts-placement-best-${country.id}-${tier.value}-${total}`;
+    let bestDistance;
+    if (total && scored.length === total) {
+      const key = `gifts-placement-best-${country.id}-all-${total}`;
       try {
         const value = localStorage.getItem(key);
         const best = value === null ? Infinity : Number(value);
         if (average < best) localStorage.setItem(key, String(average));
-        record = ` · Best ${km.format(Math.min(best, average))} km`;
+        bestDistance = `${km.format(Math.min(best, average))} km`;
+        record = ` · Best ${bestDistance}`;
       } catch { /* Storage unavailable. */ }
     }
     status.textContent = average === null ? 'All cities revealed. Start another round to try some guesses.'
       : `Average error ${km.format(average)} km from ${scored.length} guesses${record}.`;
     details.open = true;
-    startButton.focus();
+    finishPractice.disabled = true;
+    result.show({ heading: total ? 'City round complete' : 'Practice complete',
+      tone: scored.length ? 'win' : 'even', summary: country.name,
+      metrics: [
+        ['Cities played', history.length], ['Pins placed', scored.length],
+        ...(average === null ? [] : [['Average error', `${km.format(average)} km`],
+          ['Closest pin', `${km.format(Math.min(...scored.map(entry => entry.distance)))} km`]]),
+        ...(bestDistance ? [['Best average', bestDistance]] : []),
+      ], again: start, review: 'Review your pins' });
   }
   function next() {
     if (total && history.length >= total) return finish();
     if (!deck.length) {
-      deck = shuffle(pool);
+      deck = shuffle(targets);
       if (deck.length > 1 && deck.at(-1) === target) [deck[0], deck[deck.length - 1]] = [deck.at(-1), deck[0]];
     }
     target = deck.pop();
@@ -568,10 +663,12 @@ function placeCity(content, country, data) {
     drawStats();
   }
   function start() {
-    pool = data.targets.slice(0, tier.value === 'major' ? 25 : tier.value === 'regional' ? 150 : data.targets.length);
-    total = length.value === 'practice' ? 0 : Math.min(Number(length.value), pool.length);
-    deck = shuffle(pool);
+    result.clear();
+    total = length.value === 'practice' ? 0 : Math.min(Number(length.value), targets.length);
+    deck = shuffle(targets);
     history = [];
+    finishPractice.hidden = Boolean(total);
+    finishPractice.disabled = true;
     details.hidden = true;
     details.open = false;
     review.replaceChildren();
@@ -583,6 +680,7 @@ function placeCity(content, country, data) {
     const [name, tx, ty, lon, lat] = target;
     const distance = skipped ? null : distanceKm(data, px, py, lon, lat);
     history.push({ distance });
+    finishPractice.disabled = false;
     details.hidden = false;
     const label = skipped ? 'Revealed' : km.format(distance) + ' km';
     review.append(element('li', `${name} · ${label}`));
@@ -656,11 +754,13 @@ function placeCity(content, country, data) {
     next();
     if (target) map.focus();
   }, 'button primary');
+  const finishPractice = button('Finish practice', finish);
   const startButton = button('New round', start);
-  toolbar.append(enlarge, out, button('Reset map view', resetView), reveal, advance, startButton);
+  toolbar.append(enlarge, out, button('Reset map view', resetView), reveal, advance, finishPractice, startButton);
   content.append(toolbar, status, details);
-  for (const control of [tier, length]) control.addEventListener('change', start);
+  length.addEventListener('change', start);
   start();
+  return () => length.removeEventListener('change', start);
 }
 
 export const geography = {

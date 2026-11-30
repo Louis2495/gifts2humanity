@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -26,6 +27,7 @@ export function pokerHand(cards) {
 }
 
 export function pokerGrid(content) {
+  const result = gameResults(content);
   const dealMode = select({ random: 'Random deal', daily: 'Daily challenge (UTC)' });
   const date = new Date().toISOString().slice(0, 10);
   const dealKey = () => 'gifts-poker-best' + (dealMode.value === 'daily' ? '-' + date : '');
@@ -72,7 +74,8 @@ export function pokerGrid(content) {
     });
     const hands = lines.map(line => pokerHand(line.map(index => table[index])));
     const score = hands.reduce((total, result) => total + result.points, 0);
-    if (complete && score > recordedBest) {
+    const personalBest = complete && score > recordedBest;
+    if (personalBest) {
       recordedBest = score;
       try { localStorage.setItem(dealKey(), String(score)); } catch { /* Storage unavailable. */ }
     }
@@ -80,6 +83,13 @@ export function pokerGrid(content) {
       [element('li', `${i < 5 ? 'Row ' + (i + 1) : 'Column ' + (i - 4)} · ${name} · ${points}`)]));
     status.textContent = `${moves.length}/25 placed · Score ${score} · Best ${recordedBest}${complete && score >= 120 ? ' · Table cleared with honors!' : ''}`;
     undo.disabled = !moves.length || complete;
+    if (complete) {
+      const strongest = hands.reduce((best, hand) => hand.points > best.points ? hand : best);
+      result.show({ heading: score >= 120 ? 'Table cleared with honors!' : 'Table complete',
+        summary: personalBest ? 'New personal best for this deal.' : '',
+        metrics: [['Score', score], ['Best score', recordedBest], ['Strongest hand', strongest.name]],
+        again: start, action: 'Deal another table' });
+    }
   }
   function place(index) {
     if (table[index] || moves.length === 25) return;
@@ -90,6 +100,7 @@ export function pokerGrid(content) {
     nextCell?.focus({ preventScroll: true });
   }
   function start() {
+    result.clear();
     table = Array(25).fill(undefined);
     moves = [];
     if (dealMode.value === 'daily') {

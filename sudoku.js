@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -70,6 +71,7 @@ export function newSudoku(clues) {
 }
 
 export function sudoku(content) {
+  const result = gameResults(content);
   const sizes = { relaxed: 44, standard: 36, challenge: 29 };
   const difficulty = select({ relaxed: 'Relaxed · more clues', standard: 'Standard', challenge: 'Challenge · fewer clues' });
   difficulty.value = 'standard';
@@ -102,6 +104,7 @@ export function sudoku(content) {
     board[change.index] = change.value;
     notes[change.index] = change.notes;
     completed = false;
+    result.clear();
     marked.clear();
     status.textContent = 'Move undone.';
     choose(change.index, false);
@@ -145,6 +148,8 @@ export function sudoku(content) {
     completed = board.every((digit, i) => digit === solution[i]);
     status.textContent = completed ? 'Sudoku solved!' : '';
     draw();
+    if (completed) result.show({ heading: 'Sudoku solved!', metrics: [['Difficulty', difficulty.selectedOptions[0].textContent],
+      ['Edits', history.length]], again: start, action: 'Play a new puzzle' });
   }
   function edit(digit) {
     if (completed || givens[selected]) return;
@@ -166,6 +171,7 @@ export function sudoku(content) {
     draw();
   }
   function start() {
+    result.clear();
     ({ givens, solution } = newSudoku(sizes[difficulty.value]));
     board = [...givens];
     notes = Array(81).fill(0);

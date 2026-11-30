@@ -501,3 +501,59 @@ dialog[data-tool="worldCountries"] > #item-content {
 .world-map-action:hover { background: #e2eee3; }
 .world-map-action:disabled { opacity: .55; cursor: default; }
 .world-data-credit { position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: #f7fffae8; color: #24483e; font-size: .64rem; }
+
+.placement-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .63fr);
+  gap: 10px;
+}
+.placement-settings select { min-width: 0; width: 100%; }
+.placement-regions { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
+.placement-regions .filter { min-height: 32px; padding: 3px 8px; background: #f3f8f2; color: #24483e; font-size: .82rem; }
+.placement-regions [aria-selected="true"] { color: #fff; background: #285848; border-color: #285848; font-weight: 700; }
+
+.game-results {
+  position: relative;
+  isolation: isolate;
+  margin: 8px 0 16px;
+  padding: clamp(16px, 4vw, 28px);
+  overflow: hidden;
+  border: 1px solid #9275ac;
+  border-radius: 14px;
+  color: #fff7ef;
+  background: linear-gradient(100deg, #181020fa 18%, #291833e8 62%, #2012299c), var(--item-cover) center / cover, #22162c;
+  box-shadow: 0 8px 16px #22132e22;
+  animation: game-result-arrive .28s ease-out both;
+}
+@keyframes game-result-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.game-results[data-outcome="loss"] { background-image: linear-gradient(100deg, #101a2af9 18%, #1d2a3ee8 62%, #152039a0), var(--item-cover); }
+.game-results[data-outcome="even"] .game-result-mark { color: #d6c9ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-results[data-outcome="win"] .game-result-mark { animation: game-result-spark .46s .05s ease-out both; }
+  @keyframes game-result-spark {
+    0% { transform: scale(.55) rotate(-28deg); opacity: 0; }
+    72% { transform: scale(1.16) rotate(6deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+}
+.game-result-mark { float: right; margin: 0 2px 2px 16px; color: #ffd69c; font-size: 2.5rem; line-height: 1; text-shadow: 0 0 22px #ffe4a4a0; }
+.game-results[data-outcome="loss"] .game-result-mark { color: #b4d9fc; }
+.game-results h3 { color: #fffaf2; font-size: clamp(1.6rem, 6vw, 2.45rem); outline: none; overflow-wrap: anywhere; }
+.game-result-detail { margin: 8px 0 0; color: #ebdcef; }
+.game-result-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.game-result-stats > div { min-width: 86px; padding: 5px 10px; border: 1px solid #f2e5fa4d; border-radius: 8px; background: #191021b5; }
+.game-result-stats dt { color: #e8d7ef; font-size: .75rem; }
+.game-result-stats dd { margin: 0; color: #ffe3b1; font-size: 1.18rem; font-weight: 750; }
+.game-result-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+dialog .game-result-actions .button + .button { margin: 0; }
+.game-result-actions .button { color: #fff7f2; border-color: #ead8ff75; font-size: .86rem; }
+.game-result-actions .button:not(.primary):hover { background: #695582; }
+.game-result-actions .primary { background: #ffdb9e; color: #302019; border-color: #ffe0ae; }
+.game-result-actions .primary:hover { background: #ffe8bd; color: #302019; }
+.game-results :focus-visible { outline-color: #ffebc2; }
+dialog[data-tool="worldCountries"] > #item-content { position: relative; }
+dialog[data-tool="worldCountries"] .game-results { position: absolute; z-index: 4; top: 70px; left: max(10px, calc(50% - 290px)); right: max(10px, calc(50% - 290px)); max-height: calc(100% - 78px); overflow: auto; }
+@media (prefers-reduced-motion: reduce) { .game-results { animation: none; } }

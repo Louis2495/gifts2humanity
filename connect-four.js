@@ -1,8 +1,10 @@
+import { gameResults } from './game-results.js';
 import { button, element, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 import { rows, columns, vacant, winningCells, chooseColumn } from './connect-four-logic.js';
 
 export function connectFour(content) {
+  const result = gameResults(content);
   const mode = select({ local: 'Two players', casual: 'Solo · Casual', standard: 'Solo · Standard', expert: 'Solo · Expert' });
   mode.value = 'standard';
   const status = statusLine();
@@ -97,6 +99,10 @@ export function connectFour(content) {
       record[key]++;
       try { localStorage.setItem(storage(), JSON.stringify(record)); } catch { /* Storage unavailable. */ }
       showTotals(record);
+      const local = mode.value === 'local';
+      result.show({ heading: won.length ? (local ? `${name(current)} wins!` : current === 1 ? 'You win!' : 'Computer wins') : 'It’s a draw',
+        tone: won.length ? (local || current === 1 ? 'win' : 'loss') : 'even',
+        metrics: [['Red wins', tally.red], ['Gold wins', tally.gold], ['Draws', tally.draws]], again: start });
     }
     draw();
   }
@@ -129,6 +135,7 @@ export function connectFour(content) {
     if (botTurn()) runBot(column);
   }
   function start() {
+    result.clear();
     stopBot();
     board = Array(rows * columns).fill(0);
     moves = [];

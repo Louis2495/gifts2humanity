@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -6,6 +7,7 @@ const height = 420;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 export function droneRift(content) {
+  const result = gameResults(content);
   const canvas = element('canvas', '', 'arcade-canvas action-canvas');
   canvas.width = width;
   canvas.height = height;
@@ -24,6 +26,7 @@ export function droneRift(content) {
   try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { /* Storage unavailable. */ }
 
   function reset() {
+    result.clear();
     player = { x: width / 2, y: height / 2, hp: profile()[1], speed: 220, rate: .34, spread: 1, shield: 0, angle: -Math.PI / 2 };
     enemies = [];
     bullets = [];
@@ -54,6 +57,11 @@ export function droneRift(content) {
     status.textContent = message;
     updateHud();
     draw();
+    if (next === 'won' || next === 'lost') result.show({
+      heading: next === 'won' ? 'Rift sealed!' : player.hp ? 'Mission ended' : 'Ship lost',
+      summary: next === 'won' ? 'The Sentinel is down.' : undefined,
+      tone: next === 'won' ? 'win' : player.hp ? 'even' : 'loss',
+      metrics: [['Score', score], ['Wave reached', `${wave}/${profile()[0]}`], ['Best score', best]], again: restart });
   }
   function updateHud() {
     hud.textContent = `Wave ${wave || 1}/${profile()[0]} · Hull ${player.hp}/${profile()[1]} · Score ${score} · Best ${best}`;

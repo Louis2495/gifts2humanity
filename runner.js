@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -9,6 +10,7 @@ const reach = 820;
 const laneWidth = 130;
 
 export function skyCourier(content) {
+  const result = gameResults(content);
   const canvas = element('canvas', '', 'runner');
   canvas.width = width;
   canvas.height = height;
@@ -44,7 +46,8 @@ export function skyCourier(content) {
   }, 'button primary');
   const left = button('← Left', () => steer(-1));
   const right = button('Right →', () => steer(1));
-  const quit = button('End flight', () => {
+  const quit = button('End flight', () => endFlight(false));
+  function endFlight(crashed) {
     cancelAnimationFrame(frame);
     best = Math.max(best, score());
     try { localStorage.setItem(bestKey(), best); } catch { /* Storage unavailable. */ }
@@ -52,10 +55,13 @@ export function skyCourier(content) {
     updateControls();
     announce();
     draw();
-  });
+    result.show({ heading: crashed ? 'Flight ended' : 'Flight complete', tone: crashed ? 'loss' : 'even',
+      metrics: [['Score', score()], ['Stars', stars], ['Best score', best]], again: start });
+  }
   controls.append(left, startButton, right, quit);
   content.append(field('Flight route', route), canvas, controls, status);
   route.addEventListener('change', () => {
+    result.clear();
     try { best = Number(localStorage.getItem(bestKey())) || 0; } catch { best = 0; }
     lane = visualLane = distance = stars = 0;
     entities = [];
@@ -112,6 +118,7 @@ export function skyCourier(content) {
     frame = requestAnimationFrame(tick);
   }
   function start() {
+    result.clear();
     lane = visualLane = previousLane = distance = stars = 0;
     entities = [];
     shield = profiles[route.value].shield;
@@ -145,11 +152,8 @@ export function skyCourier(content) {
           status.textContent = 'Shield absorbed the collision.';
           continue;
         }
-        best = Math.max(best, score());
-        try { localStorage.setItem(bestKey(), best); } catch { /* Storage can be disabled. */ }
-        state = 'over';
-        updateControls();
-        announce();
+        endFlight(true);
+        break;
       } else {
         stars++;
       }

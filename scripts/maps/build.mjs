@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { geoAzimuthalEquidistant, geoCentroid, geoEqualEarth, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
+import { feature, merge } from 'topojson-client';
 
 const require = createRequire(import.meta.url);
 const output = new URL('../../map-data/', import.meta.url);
@@ -129,6 +129,13 @@ for (const [country, name, lng, lat] of sourceRows) {
 const metroFrance = world.find(shape => shape.id === '250');
 const france = { ...metroFrance, geometry: { ...metroFrance.geometry, coordinates: metroFrance.geometry.coordinates.filter(polygon => polygon[0].some(([lon]) => lon > -10 && lon < 10)) } };
 const precision = coordinate => Math.round(coordinate * 10000) / 10000;
+function placementProjection(shape) {
+  const center = geoCentroid(shape).map(precision);
+  const [longitude, latitude] = center;
+  const projection = geoAzimuthalEquidistant().rotate([-longitude, -latitude]).fitExtent([[24, 21], [616, 339]], shape);
+  if (projection.scale() > 100000) projection.scale(100000).translate([320, 180]);
+  return { center, projection, path: geoPath(projection).digits(1) };
+}
 const regions = {};
 const placement = {};
 let placementTotal = 0;
@@ -136,10 +143,7 @@ for (const country of countries) {
   const id = country.cca2;
   const atlasShape = world.find(shape => shape.id === country.ccn3);
   const shape = id === 'FR' ? france : atlasShape;
-  const [longitude, latitude] = geoCentroid(shape).map(precision);
-  const projection = geoAzimuthalEquidistant().rotate([-longitude, -latitude]).fitExtent([[24, 21], [616, 339]], shape);
-  if (projection.scale() > 100000) projection.scale(100000).translate([320, 180]);
-  const map = geoPath(projection).digits(1);
+  const { center, projection, path: map } = placementProjection(shape);
   const list = names.get(id) || new Map();
   const highlights = (major[id] || '').split('|').filter(Boolean).map(name => {
     const key = cityKey(name);
@@ -150,7 +154,7 @@ for (const country of countries) {
   regions[region] ??= {};
   regions[region][id] = {
     outline: map(shape),
-    center: [longitude, latitude],
+    center,
     translate: projection.translate().map(precision),
     scale: precision(projection.scale()),
     count: list.size,
@@ -177,7 +181,7 @@ for (const country of countries) {
   if (!targets.size) throw new Error(`No on-map placement targets for ${id}`);
   placement[region] ??= {};
   placement[region][id] = {
-    outline: map(shape), center: [longitude, latitude], translate: projection.translate().map(precision),
+    outline: map(shape), center, translate: projection.translate().map(precision),
     scale: precision(projection.scale()), targets: [...targets.values()],
   };
   placementTotal += targets.size;
@@ -185,4 +189,30 @@ for (const country of countries) {
 for (const [region, data] of Object.entries(regions)) write(`cities-${region}.json`, data);
 
 for (const [region, data] of Object.entries(placement)) write(`placement-${region}.json`, data);
+// Keep all existing U.S. targets. The three state groups are geographically disjoint.
+const stateTopology = require('us-atlas/states-10m.json');
+const stateShapes = stateTopology.objects.states.geometries;
+const territories = new Set(['60', '66', '69', '72', '78']);
+const alaska = ([, , , , latitude]) => latitude > 50;
+const hawaii = ([, , , longitude, latitude]) => longitude < -145 && latitude < 29;
+const usViews = {
+  continental: [stateShapes.filter(state => !territories.has(state.id) && state.id !== '02' && state.id !== '15'),
+    point => !alaska(point) && !hawaii(point)],
+  alaska: [stateShapes.filter(state => state.id === '02'), alaska],
+  hawaii: [stateShapes.filter(state => state.id === '15'), hawaii],
+};
+const usTargets = placement.americas.US.targets;
+write('placement-us.json', Object.fromEntries(Object.entries(usViews).map(([id, [shapes, matches]]) => {
+  const shape = merge(stateTopology, shapes);
+  const { center, projection, path } = placementProjection(shape);
+  const targets = usTargets.filter(matches).map(([name, , , longitude, latitude]) =>
+    [name, ...numbers(projection([longitude, latitude])), longitude, latitude]);
+  if (!targets.length || targets.some(([, x, y]) => !(x >= 2 && x <= 638 && y >= 2 && y <= 358))) {
+    throw new Error(`Missing or off-map targets in the U.S. view: ${id}`);
+  }
+  return [id, {
+    outline: path(shape), center, translate: projection.translate().map(precision),
+    scale: precision(projection.scale()), targets,
+  }];
+})));
 console.log(`${placementTotal.toLocaleString('en-US')} placement targets across ${countries.length} countries`);

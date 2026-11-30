@@ -1,3 +1,4 @@
+import { gameResults } from './game-results.js';
 import { button, element, shuffle, statusLine } from './ui.js';
 import { field, select } from './tool-ui.js';
 
@@ -83,6 +84,7 @@ export function makePicture(size, previous = '') {
 }
 
 export function pictureGrid(content) {
+  const result = gameResults(content);
   const boardSize = select({ 5: '5 × 5', 7: '7 × 7', 10: '10 × 10' });
   const status = statusLine();
   const grid = element('div', '', 'picture-grid');
@@ -115,6 +117,8 @@ export function pictureGrid(content) {
     }
     else status.textContent = '';
     draw();
+    if (newlyComplete) result.show({ heading: 'Picture revealed!',
+      metrics: [['Moves', moves], ['Pictures solved', solved]], again: start, action: 'Play a new picture' });
   }
   function draw() {
     cells.forEach((cell, i) => {
@@ -166,6 +170,7 @@ export function pictureGrid(content) {
     draw();
   }
   function start() {
+    result.clear();
     picture = makePicture(Number(boardSize.value), previous);
     previous = picture.join('');
     placed = Array(picture.length ** 2).fill(0);
