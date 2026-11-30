@@ -1,4 +1,4 @@
-import { categories, items } from './catalog.js?v=22e8d96c732b';
+import { categories, items } from './catalog.js?v=9d8c69708ce1';
 
 import { element } from './ui.js';
 import { games } from './games.js?v=e0985062b326';
@@ -26,6 +26,9 @@ import { connectFour } from './connect-four.js?v=e95be2f8b3e2';
 import { screenshotColor, compareImages } from './image-workbench.js?v=ba7dbb8c8b27';
 import { batchRenamer } from './file-renamer.js?v=0bfe3f2e3e8b';
 import { subtitleWorkbench } from './subtitle-workbench.js?v=6a36184ac51f';
+
+import { textCompare } from './text-compare.js?v=a060692b228a';
+import { timecodeCalculator } from './timecode.js?v=f767b9c80cd9';
 
 const cards = document.querySelector('#cards');
 const filters = document.querySelector('#filters');
@@ -263,7 +266,7 @@ function musicDownload(item, className) {
   return link;
 }
 
-const localItems = { screenshotColor, compareImages, batchRenamer, subtitleWorkbench, encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, worldClock, projectPlanner, dataWorkbench, connectFour, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
+const localItems = { textCompare, timecodeCalculator, screenshotColor, compareImages, batchRenamer, subtitleWorkbench, encodingTool, listTool, music, bibleLibrary, droneRift, pokerGrid, icegateRally, worldClock, projectPlanner, dataWorkbench, connectFour, ...newPrintables, ...tabletopTools, ...arcadeGames, ...games, ...tools, ...textTools, ...calculatorTools, ...utilityTools, ...geography, ...speedTools, ...everydayTools };
 dialog.addEventListener('close', () => {
   exitItemFullscreen();
   disposeItem?.();

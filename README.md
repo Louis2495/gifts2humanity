@@ -30,6 +30,8 @@ The original Gifts2Humanity games, browser tools, printable sheets, and WAV reco
 
 The site serves its geography data locally. See [Map and place data credits](map-data/SOURCES.md) for coverage and licences. To regenerate the projected maps and quiz data, install `geonamescache==3.0.2` for Python, run `npm ci --prefix scripts/maps`, then run `npm run --prefix scripts/maps build`. This is only needed when updating the datasets.
 
+Text Comparison uses [jsdiff 8.0.3](https://github.com/kpdecker/jsdiff) under its [BSD license](vendor/JSDIFF-LICENSE.txt).
+
 The Batch File Renamer packages files locally with [fflate 0.8.2](https://github.com/101arrowz/fflate) under the [MIT license](vendor/FFLATE-LICENSE.txt).
 
 The QR generator uses Kazuhiko Arase’s [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) under its [MIT license](vendor/QR-LICENSE.txt).

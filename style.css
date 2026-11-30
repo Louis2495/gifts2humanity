@@ -421,3 +421,10 @@ dialog .library-actions .button + .button { margin: 0; }
 .sample-swatch { background: linear-gradient(var(--sample-color, transparent), var(--sample-color, transparent)), repeating-conic-gradient(#d0c6da 0% 25%, white 0% 50%) 0 / 14px 14px; }
 .color-copy { border: 1px solid var(--line); padding: 2px 7px; border-radius: 5px; background: transparent; color: inherit; }
 .color-copy:hover { background: #d9d4e7; }
+#item-content [hidden] { display: none; }
+.diff-scroll { max-height: 45vh; overflow: auto; }
+.diff-table td:nth-child(-n+2) { width: 68px; text-align: right; font-variant-numeric: tabular-nums; }
+.diff-table td:last-child { max-width: 64ch; }
+.diff-table code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-table tr.diff-added { background: #d0ebe0; }
+.diff-table tr.diff-removed { background: #f4d8e1; }
